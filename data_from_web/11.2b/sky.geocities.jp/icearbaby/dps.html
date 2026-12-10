@@ -251,7 +251,7 @@
                 <button type="button" id="atk-undo" onclick="undoLoadout('attacker')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="取消上一步裝備變更">取消</button>
                 <button type="button" id="atk-redo" onclick="redoLoadout('attacker')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="重做已取消的裝備變更">重做</button>
               </span>
-              <span class="text-[11px] text-amber-300/80">CP = (顯示−隱藏 DPS) ÷ (金價/1000)，如 9100 金除以 9.1</span>
+              <span class="text-[11px] text-amber-300/80">輸出CP = (顯示−隱藏 DPS) ÷ (金價/1000)，每千金加多少輸出</span>
               <span class="text-[11px] text-amber-300/80">可點 ▲/▼ 調換獲得順序測試相沖</span>
             </div>
             <div id="attacker-slots" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
@@ -341,7 +341,7 @@
                 <button type="button" id="def-undo" onclick="undoLoadout('defender')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="取消上一步裝備變更">取消</button>
                 <button type="button" id="def-redo" onclick="redoLoadout('defender')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="重做已取消的裝備變更">重做</button>
               </span>
-              <span class="text-[11px] text-gray-500">英雄預設基礎魔抗 25%</span>
+              <span class="text-[11px] text-sky-300/80">減傷CP = (隱藏−顯示 DPS) ÷ (金價/1000)，每千金減多少來攻</span>
             </div>
             <div id="defender-slots" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
           </div>
@@ -1139,12 +1139,16 @@
         d.className = 'wc3-slot rounded-lg p-2 flex items-center gap-2 cursor-pointer min-h-[64px]' + (hidden ? ' opacity-40' : '');
         d.onclick = () => openItemModal(side, i);
         const cp = cpBySlot && cpBySlot[i];
-        const cpTxt = (cp==null || !isFinite(cp)) ? '' : (' CP '+cp.toFixed(1));
+        const defSide = side==='defender';
+        const cpTxt = (cp==null || !isFinite(cp)) ? '' : ((defSide?'減傷CP ':'輸出CP ')+cp.toFixed(1));
+        const cpTitle = defSide
+          ? '減傷CP = (隱藏DPS − 顯示DPS) ÷ (金價/1000)，即每千金減少多少來攻DPS'
+          : '輸出CP = (顯示DPS − 隱藏DPS) ÷ (金價/1000)，即每千金增加多少輸出DPS';
         d.innerHTML = it
           ? `<img src="${it.img}" class="w-12 h-12 rounded object-cover" onerror="this.style.opacity=0.2">
              <div class="min-w-0 flex-1"><div class="text-xs text-white truncate">${it.name}${hidden?'（已隱藏）':''}</div>
              <div class="text-[10px] text-gray-500">#${i+1} 金${it.price||0}${it.blockAmt?(' 格擋 '+(it.blockChance*100)+'%/'+it.blockAmt):''}</div>
-             ${cpTxt?`<div class="text-[10px] font-mono-num ${cp>=0?'text-amber-300':'text-sky-300'}" title="CP = (顯示DPS − 隱藏DPS) ÷ (金價/1000)">${cpTxt.trim()}</div>`:''}</div>
+             ${cpTxt?`<div class="text-[10px] font-mono-num ${defSide?'text-sky-300':(cp>=0?'text-amber-300':'text-sky-300')}" title="${cpTitle}">${cpTxt.trim()}</div>`:''}</div>
              <div class="flex flex-col gap-0.5" onclick="event.stopPropagation()">
                <button class="text-[10px] ${hidden?'text-sky-300':'text-gray-400'} border border-gray-700 rounded px-1" onclick="toggleHideSlot('${side}',${i})">${hidden?'顯示':'隱藏'}</button>
                <button class="text-[10px] text-amber-300" onclick="swapSlot('${side}',${i},-1)">▲</button>
@@ -1440,8 +1444,9 @@
         const dOff = side==='defender' ? itemsForced('defender', i, true)  : otherItems;
         const dpsOn  = computeTotalDps(aOn,  dOn);
         const dpsOff = computeTotalDps(aOff, dOff);
-        const delta = dpsOn - dpsOff;
-        cps[i] = delta / (it.price / 1000);
+        // 攻擊方：這件加多少輸出 DPS；被打方：這件減多少來攻 DPS（否則防具 CP 會是負）
+        const contrib = side==='defender' ? (dpsOff - dpsOn) : (dpsOn - dpsOff);
+        cps[i] = contrib / (it.price / 1000);
       });
       return cps;
     }
