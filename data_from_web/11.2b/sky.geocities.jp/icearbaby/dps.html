@@ -565,11 +565,11 @@
         </label>
       </div>
       <div class="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 border-b border-gray-800 bg-[#13161d]">
-        <button onclick="filterModalItems('all')" data-cat="all" class="modal-cat-btn px-3 py-1 rounded text-xs font-medium bg-amber-500/25 text-amber-300 border border-amber-400/50">全部裝備</button>
-        <button onclick="filterModalItems('crit')" data-cat="crit" class="modal-cat-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">一擊斬系</button>
-        <button onclick="filterModalItems('bash')" data-cat="bash" class="modal-cat-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">狂怒擊系</button>
-        <button onclick="filterModalItems('weapon')" data-cat="weapon" class="modal-cat-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">其他武器</button>
-        <button onclick="filterModalItems('armor')" data-cat="armor" class="modal-cat-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">防具／閃避</button>
+        <span class="text-[11px] text-gray-400 self-center">分組</span>
+        <button type="button" onclick="setItemGroup('cat')" data-item-group="cat" class="item-group-btn px-3 py-1 rounded text-xs font-medium bg-amber-500/25 text-amber-300 border border-amber-400/50">類型</button>
+        <button type="button" onclick="setItemGroup('shop')" data-item-group="shop" class="item-group-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">店鋪</button>
+        <span class="w-px h-4 bg-gray-700 self-center mx-0.5"></span>
+        <div id="item-filter-chips" class="flex flex-wrap gap-1.5 flex-1 min-w-0"></div>
         <button onclick="selectItemForSlot(null)" class="ml-auto px-3 py-1 rounded text-xs font-medium bg-red-950/70 text-red-300 border border-red-700/50">卸下此格裝備</button>
       </div>
       <div id="modal-item-list" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
@@ -582,6 +582,11 @@
         <h3 class="font-serif-tc text-base font-bold text-amber-300">選擇英雄（資料站頭像）</h3>
         <input id="hero-search" type="search" placeholder="搜尋武將名／陣營／技能…" class="flex-1 max-w-xs bg-[#13161d] border border-gray-700 rounded px-2 py-1 text-sm text-white">
         <button onclick="closeHeroModal()" class="w-8 h-8 rounded-lg bg-gray-800 text-gray-300">✕</button>
+      </div>
+      <div class="px-4 py-2 flex flex-wrap items-center gap-1.5 border-b border-gray-800 bg-[#13161d] text-[11px] text-gray-400">
+        <span>分組</span>
+        <button type="button" onclick="setHeroGroup('faction')" data-hero-group="faction" class="hero-group-btn px-3 py-1 rounded text-xs font-medium bg-amber-500/25 text-amber-300 border border-amber-400/50">陣營</button>
+        <button type="button" onclick="setHeroGroup('attr')" data-hero-group="attr" class="hero-group-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">力／智／敏</button>
       </div>
       <div id="hero-modal-list" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
     </div>
@@ -846,6 +851,9 @@
     let modalSlot = 0;
     let heroModalSide = 'attacker';
     let itemModalCat = 'all';
+    let itemModalShop = 'all';
+    let heroGroupMode = 'faction';
+    let itemGroupMode = 'cat';
     const state = {
       focusSide: 'attacker',
       attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
@@ -1196,26 +1204,43 @@
         skillsHtml + rNote;
     }
 
+    function setHeroGroup(mode){
+      heroGroupMode = (mode==='attr') ? 'attr' : 'faction';
+      renderHeroModal();
+    }
     function renderHeroModal(){
+      document.querySelectorAll('.hero-group-btn').forEach(btn => {
+        const on = btn.getAttribute('data-hero-group') === heroGroupMode;
+        btn.className = 'hero-group-btn px-3 py-1 rounded text-xs font-medium ' + (on
+          ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
+          : 'bg-gray-800 text-gray-400 hover:text-white');
+      });
       const q = ($('hero-search').value || '').trim();
       const box = $('hero-modal-list');
       box.innerHTML = '';
+      const match = (h) => textMatch(q, [h.name, h.faction, h.passiveName, h.passiveDesc, h.typeLine, attrLabel(h.primaryAttr)]);
+      const groups = heroGroupMode==='attr'
+        ? [['力量','str'],['敏捷','agi'],['智慧','int']].map(([title,k]) => ({
+            title, hs: Object.values(HEROES).filter(h => h.primaryAttr===k && match(h))
+          }))
+        : ['織田軍','聯合軍','中立軍'].map(fac => ({
+            title: fac, hs: heroesByFaction(fac).filter(match)
+          }));
       let total = 0;
-      ['織田軍','聯合軍','中立軍'].forEach(fac => {
-        const hs = heroesByFaction(fac).filter(h => textMatch(q, [h.name, h.faction, h.passiveName, h.passiveDesc, h.typeLine, attrLabel(h.primaryAttr)]));
-        if (!hs.length) return;
-        total += hs.length;
+      groups.forEach(g => {
+        if (!g.hs.length) return;
+        total += g.hs.length;
         const title = document.createElement('div');
         title.className = 'col-span-full text-xs font-bold text-amber-300/80 pt-1';
-        title.textContent = fac + '（' + hs.length + '）';
+        title.textContent = g.title + '（' + g.hs.length + '）';
         box.appendChild(title);
-        hs.forEach(h => {
+        g.hs.forEach(h => {
           const b = document.createElement('button');
           b.className = 'flex items-center gap-2 p-1.5 rounded-lg bg-[#1a1e27] border border-gray-800 hover:border-amber-400/60 text-left';
           b.onclick = () => selectHero(h.id);
           b.innerHTML = `<img src="${h.img}" alt="${h.name}" class="w-12 h-12 rounded object-cover bg-black/40" onerror="this.style.opacity=0.2">
             <div class="min-w-0"><div class="text-sm text-white truncate">${h.name}</div>
-            <div class="text-[10px] text-gray-400">${attrLabel(h.primaryAttr)}｜${h.passiveName}</div></div>`;
+            <div class="text-[10px] text-gray-400">${attrLabel(h.primaryAttr)}｜${h.faction}｜${h.passiveName}</div></div>`;
           box.appendChild(b);
         });
       });
@@ -1245,9 +1270,11 @@
     }
     function closeItemModal(){ $('item-modal').classList.add('hidden'); }
     function filterModalItems(cat){
-      currentModalCat = cat;
-      const q = ($('item-search') ? $('item-search').value : '').trim();
       itemModalCat = cat || 'all';
+      renderItemModal();
+    }
+    function filterModalShop(shop){
+      itemModalShop = shop || 'all';
       renderItemModal();
     }
     function setItemGoldRange(min, max){
@@ -1286,14 +1313,48 @@
       const cp = contrib / (it.price / 1000);
       return isFinite(cp) ? cp : null;
     }
+    function setItemGroup(mode){
+      itemGroupMode = (mode==='shop') ? 'shop' : 'cat';
+      if (itemGroupMode==='shop') itemModalCat = 'all';
+      else itemModalShop = 'all';
+      renderItemModal();
+    }
+    function itemChipOn(on){
+      return 'px-3 py-1 rounded text-xs font-medium ' + (on
+        ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
+        : 'bg-gray-800 text-gray-400 hover:text-white');
+    }
+    function paintItemFilterChips(){
+      const box = $('item-filter-chips');
+      if (!box) return;
+      if (itemGroupMode==='shop') {
+        const count = {};
+        Object.values(ITEMS).forEach(it => {
+          const s = it.shop || '其他';
+          count[s] = (count[s]||0) + 1;
+        });
+        const shops = Object.keys(count).sort((a,b) => count[b]-count[a] || a.localeCompare(b,'zh-Hant'));
+        const allOn = !itemModalShop || itemModalShop==='all';
+        let html = '<button type="button" onclick="filterModalShop(\'all\')" class="'+itemChipOn(allOn)+'">全部店鋪</button>';
+        shops.forEach(s => {
+          html += '<button type="button" onclick=\'filterModalShop('+JSON.stringify(s)+')\' class="'+itemChipOn(itemModalShop===s)+'">'+s+'</button>';
+        });
+        box.innerHTML = html;
+      } else {
+        const cats = [['all','全部裝備'],['crit','一擊斬系'],['bash','狂怒擊系'],['weapon','其他武器'],['armor','防具／閃避']];
+        box.innerHTML = cats.map(([id,label]) =>
+          '<button type="button" onclick="filterModalItems(\''+id+'\')" class="'+itemChipOn((itemModalCat||'all')===id)+'">'+label+'</button>'
+        ).join('');
+      }
+    }
     function renderItemModal(){
-      const cat = itemModalCat || 'all';
-      document.querySelectorAll('.modal-cat-btn').forEach(btn => {
-        const on = btn.getAttribute('data-cat') === cat;
-        btn.className = 'modal-cat-btn px-3 py-1 rounded text-xs font-medium ' + (on
-          ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
-          : 'bg-gray-800 text-gray-400 hover:text-white');
+      paintItemFilterChips();
+      document.querySelectorAll('.item-group-btn').forEach(btn => {
+        const on = btn.getAttribute('data-item-group') === itemGroupMode;
+        btn.className = 'item-group-btn ' + itemChipOn(on);
       });
+      const cat = itemModalCat || 'all';
+      const shop = itemModalShop || 'all';
       const q = ($('item-search') && $('item-search').value || '').trim();
       const gminRaw = $('item-gold-min') && $('item-gold-min').value;
       const gmaxRaw = $('item-gold-max') && $('item-gold-max').value;
@@ -1304,14 +1365,23 @@
       box.innerHTML = '';
       const asAtk = modalSide === (state.focusSide || 'attacker');
       const cpLabel = asAtk ? '輸出CP' : '減傷CP';
-      let list = Object.values(ITEMS).filter(it => {
-        if (!(cat==='all' || it.cat===cat)) return false;
+      const matchQuery = (it) => {
         if (!textMatch(q, [it.name, it.shop, it.desc, it.cat, String(it.price||'')])) return false;
         const p = it.price||0;
         if (gmin!=null && isFinite(gmin) && p < gmin) return false;
         if (gmax!=null && isFinite(gmax) && p > gmax) return false;
         return true;
-      });
+      };
+      const inGroup = (it) => {
+        if (itemGroupMode==='shop') return shop==='all' || (it.shop||'其他')===shop;
+        return cat==='all' || it.cat===cat;
+      };
+      let list = Object.values(ITEMS).filter(it => inGroup(it) && matchQuery(it));
+      let widened = false;
+      if (q && !list.length && ((itemGroupMode==='shop' && shop!=='all') || (itemGroupMode!=='shop' && cat!=='all'))) {
+        list = Object.values(ITEMS).filter(matchQuery);
+        widened = list.length > 0;
+      }
       const needCp = sort==='cp-desc' || sort==='cp-asc';
       const cpMap = {};
       if (needCp) {
@@ -1328,7 +1398,7 @@
         }
         return 0;
       });
-      list.forEach(it => {
+      const addItemBtn = (it) => {
         const b = document.createElement('button');
         b.className = 'flex items-center gap-2 p-2 rounded-lg bg-[#1a1e27] border border-gray-800 hover:border-amber-400/50 text-left';
         b.onclick = () => selectItemForSlot(it.id);
@@ -1342,7 +1412,33 @@
           ${cpHtml}
           <div class="text-[11px] text-gray-400 line-clamp-2">${it.desc}</div></div>`;
         box.appendChild(b);
-      });
+      };
+      if (widened) {
+        const note = document.createElement('div');
+        note.className = 'col-span-full text-[11px] text-amber-200/90 bg-amber-950/30 border border-amber-500/25 rounded px-2 py-1.5';
+        const scope = itemGroupMode==='shop' ? (shop||'') : ({all:'全部',crit:'一擊斬系',bash:'狂怒擊系',weapon:'其他武器',armor:'防具／閃避'}[cat]||cat);
+        note.textContent = '「' + scope + '」沒有符合「' + q + '」的裝備，已擴大至全部';
+        box.appendChild(note);
+      }
+      if (itemGroupMode==='shop' && (shop==='all' || widened)) {
+        const map = {};
+        const shops = [];
+        list.forEach(it => {
+          const s = it.shop || '其他';
+          if (!map[s]) { map[s] = []; shops.push(s); }
+          map[s].push(it);
+        });
+        shops.sort((a,b) => map[b].length - map[a].length || a.localeCompare(b, 'zh-Hant'));
+        shops.forEach(s => {
+          const title = document.createElement('div');
+          title.className = 'col-span-full text-xs font-bold text-amber-300/80 pt-1';
+          title.textContent = s + '（' + map[s].length + '）';
+          box.appendChild(title);
+          map[s].forEach(addItemBtn);
+        });
+      } else {
+        list.forEach(addItemBtn);
+      }
       if (!list.length) {
         const empty = document.createElement('div');
         empty.className = 'col-span-full text-sm text-gray-500 py-6 text-center';
