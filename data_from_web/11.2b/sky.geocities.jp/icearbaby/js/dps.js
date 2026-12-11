@@ -143,7 +143,7 @@
         : `<div class="flex gap-3 items-start">
             <img src="${it.img}" alt="" class="w-12 h-12 rounded object-cover bg-black/40 shrink-0" onerror="this.style.opacity=0.2">
             <div class="min-w-0 flex-1">
-              <div class="text-sm text-amber-200">${it.name} <span class="text-[11px] text-gray-400">金 ${it.price||0}　${it.shop||''}</span></div>
+              <div class="text-sm text-amber-200">${it.name}${it.base?basePill(it.base):''} <span class="text-[11px] text-gray-400">金 ${it.price||0}　${it.shop||''}</span></div>
               <div class="item-inspect-desc text-[12px] text-gray-300 whitespace-pre-wrap leading-relaxed mt-0.5"></div>
             </div>
           </div>`;
@@ -178,13 +178,15 @@
       let m = 0;
       Object.values(fx).forEach(v => { if (Array.isArray(v)) m = Math.max(m, v.length); });
       if (sk.key === 'T') return Math.max(m, 3);
+      if (sk.key === 'N') return Math.max(m, 1);
       if (sk.key === 'D' && m <= 1) return Math.max(m, 1);
       return Math.max(m, 4);
     }
     function filledSkills(h){
       const map = {};
       skillsOf(h).forEach(s => { map[s.key] = s; });
-      return ['D','W','E','R','T'].map(k => map[k] || {key:k, kind:'—', name:'（資料站無此欄）', active:false, desc:'', fx:{}});
+      const keys = map.N ? ['N','D','W','E','R','T'] : ['D','W','E','R','T'];
+      return keys.map(k => map[k] || {key:k, kind:'—', name:'（資料站無此欄）', active:false, desc:'', fx:{}});
     }
     function initSkillState(side, h){
       const on = {}, lvl = {};
@@ -350,7 +352,7 @@
       let skillsHtml = sorted.map(s => {
           const fx = fmtSkillFx(s.fx);
           return '<div class="bg-[#1a1e27] border border-gray-800 rounded-lg p-2.5">'+
-            '<div class="text-xs font-semibold text-amber-200">'+s.key+'　'+(s.name||'')+'　<span class="text-gray-500 font-normal">'+(s.kind||'')+(s.active?'／主動':'／被動')+'</span></div>'+
+            '<div class="text-xs font-semibold text-amber-200">'+s.key+'　'+(s.name||'')+'　<span class="text-gray-500 font-normal">'+(s.kind||'')+(s.active?'／主動':'／被動')+'</span>'+(s.base?'　<span class="text-sky-300 font-normal">基底 '+s.base+'</span>':'')+'</div>'+
             (s.desc ? '<div class="text-[11px] text-gray-400 mt-1">'+s.desc+'</div>' : '')+
             (fx ? '<div class="text-[11px] text-emerald-300/90 mt-1 font-mono-num">計算用：'+fx+'</div>' : '<div class="text-[11px] text-gray-500 mt-1">不計入普攻 DPS</div>')+
             '</div>';
@@ -586,7 +588,7 @@
       const cpLabel = asAtk ? '輸出性價比' : '減傷性價比';
       const dpsLabel = asAtk ? 'DPS貢獻' : '減少來攻DPS';
       const matchQuery = (it) => {
-        if (!textMatch(q, [it.name, it.shop, it.desc, it.cat, String(it.price||'')])) return false;
+        if (!textMatch(q, [it.name, it.shop, it.desc, it.cat, it.base, String(it.price||'')])) return false;
         const p = it.price||0;
         if (gmin!=null && isFinite(gmin) && p < gmin) return false;
         if (gmax!=null && isFinite(gmax) && p > gmax) return false;
@@ -625,7 +627,7 @@
         const cpHtml = !values ? '' : `<div class="text-[11px] font-mono-num ${asAtk?'text-amber-300':'text-sky-300'}">${dpsLabel} ${(values.dps>=0?'+':'')+values.dps.toFixed(1)}　${cpLabel} ${Number.isFinite(values.cp)?values.cp.toFixed(1):'—'}</div>`;
         b.dataset.itemId = it.id;
         b.innerHTML = `<img src="${it.img}" alt="${it.name}" class="w-12 h-12 rounded object-cover bg-black/40" onerror="this.style.opacity=0.2">
-          <div class="min-w-0"><div class="text-sm text-white truncate">${it.name}</div>
+          <div class="min-w-0"><div class="text-sm text-white truncate">${it.name}${it.base?basePill(it.base):''}</div>
           <div class="text-[10px] text-amber-300/80">金 ${it.price||0}　${it.shop}</div>
           ${cpHtml}
           <div class="text-[11px] text-gray-400 line-clamp-2">${it.desc}</div></div>`;
@@ -799,7 +801,7 @@
         card.innerHTML = `<button type="button" class="slot-main${hidden?' slot-muted':''}" aria-label="${itemLabel}，${it?'更換':'選擇'}裝備">
           ${it
             ? `<img src="${it.img}" alt="" class="object-cover" onerror="this.style.opacity=0.2">
-               <span class="slot-info"><span class="slot-name block">${escHtml(it.name)}${hidden?'（已隱藏）':''}</span>
+               <span class="slot-info"><span class="slot-name">${escHtml(it.name)}${hidden?'（已隱藏）':''}${it.base?basePill(it.base):''}</span>
                <span class="slot-meta block">#${i+1} · 金 ${it.price||0}${it.blockAmt?(' · 格擋 '+(it.blockChance*100)+'%/'+it.blockAmt):''}</span>
                ${valueHtml}</span>`
             : `<span class="slot-placeholder bg-black/30 border border-dashed border-gray-700 flex items-center justify-center text-xl text-gray-500">＋</span>
@@ -1013,6 +1015,10 @@
     function escHtml(s){
       return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
+    function basePill(base){
+      if (!base) return '';
+      return '<span class="base-pill" data-base="'+escHtml(base)+'">'+escHtml(base)+'</span>';
+    }
     function toggleSkillOn(side, key, on){
       if (!state[side].skillOn) state[side].skillOn = {};
       state[side].skillOn[key] = !!on;
@@ -1045,7 +1051,7 @@
         const fxline = calc ? '<div class="text-xs text-emerald-400/80 mt-2 font-mono-num">'+escHtml(fmtSkillFx(sk.fx))+'</div>' : '';
         return '<div class="bg-[#191c24] border border-gray-800 rounded-lg p-3"><div class="skill-heading">'
           + '<span class="font-mono-num text-amber-300 text-sm font-bold">'+sk.key+'</span>'
-          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+'</div></div>'
+          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+(sk.base?'　基底 '+escHtml(sk.base):'')+'</div></div>'
           + '<div class="skill-controls">'+tog+'</div></div>'
           + '<details class="dps-fold mt-2" data-skill-key="'+sk.key+'"'+(expanded.has(sk.key)?' open':'')+'><summary>技能說明'+(calc?'與計算效果':'')+'</summary>'
           + '<div class="skill-description text-gray-400 mt-2">'+escHtml(sk.desc||'無技能說明')+'</div>'+fxline+'</details></div>';
@@ -1529,7 +1535,7 @@
       $('formula-log-3').textContent = '粉碎波（神息／赤炎之怒／雷霆刃／血刃亂舞／炎龍）互不相沖，各骰各算，吃魔抗、無視魔免；三把神息可同時中。暴擊抑制法球但不壓粉碎波。';
       $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +15MP、+0.05回魔；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。';
 
-      const itemBits = C_items.filter(Boolean).map(it => it.name+' 金'+(it.price||0)+' 攻+'+(it.dmg||0)+(it.ias?(' 攻速+'+it.ias+'%'):'')+(it.critChance?(' 一擊斬'):'')+(it.blockAmt?(' 格擋'):'')).join('；') || '無裝備';
+      const itemBits = C_items.filter(Boolean).map(it => it.name+' 金'+(it.price||0)+(it.base?(' 基底'+it.base):'')+' 攻+'+(it.dmg||0)+(it.ias?(' 攻速+'+it.ias+'%'):'')+(it.critChance?(' 一擊斬'):'')+(it.blockAmt?(' 格擋'):'')).join('；') || '無裝備';
       const critBits = crits.map(c => c.name+' '+((c.chance||0)*100).toFixed(0)+'%×'+c.mult).join('；') || '無一擊斬';
       const bashBits = bashes.map(b => b.name+' '+(b.chance*100).toFixed(0)+'% +'+b.dmg).join('；') || '無狂怒擊';
       const skillBits = (C_bon.notes||[]).map(n => n.src+' → '+n.stat+' +'+n.v).join('；') || '無額外技能加成';
