@@ -1,0 +1,722 @@
+{
+  "faf_items": 156,
+  "calc_items": 142,
+  "updated": 0,
+  "same": 136,
+  "unmatched": [
+    {
+      "id": "xiaren",
+      "name": "雇用下忍(Ｑ)",
+      "status": "unmatched"
+    },
+    {
+      "id": "zhongren",
+      "name": "雇用中忍(Ｗ)",
+      "status": "unmatched"
+    },
+    {
+      "id": "shangren",
+      "name": "雇用上忍(Ｅ)",
+      "status": "unmatched"
+    },
+    {
+      "id": "qingbao",
+      "name": "雇用偽情報(聯合方使用)(Z)",
+      "status": "unmatched"
+    },
+    {
+      "id": "qingbao_2",
+      "name": "雇用偽情報(織田方使用)(X)",
+      "status": "unmatched"
+    },
+    {
+      "id": "bingfa",
+      "name": "兵法捲軸(X)",
+      "status": "unmatched"
+    }
+  ],
+  "updated_rows": [],
+  "html_rows": [
+    {
+      "file": "fanghe.html",
+      "name": "鬼頰當(Q)",
+      "faf": "鬼頰當"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "靜心兜(W)",
+      "faf": "靜心兜"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "武士服(E)",
+      "faf": "武士服"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "南蠻胴(R)",
+      "faf": "南蠻胴"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "南蠻胴具足(A)",
+      "faf": "南蠻胴具足"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "狐火大鎧(S)",
+      "faf": "狐火大鎧"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "當世具足(D)",
+      "faf": "當世具足"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "柔軟具足(F)",
+      "faf": "柔軟具足"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "掛面具足(Z)",
+      "faf": "掛面具足"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "真知皮甲(X)",
+      "faf": "真知短甲"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "制魔腹卷(C)",
+      "faf": "制魔腹卷"
+    },
+    {
+      "file": "fanghe.html",
+      "name": "咒禦之鎧(V)",
+      "faf": "咒禦之鎧"
+    },
+    {
+      "file": "fangju.html",
+      "name": "褶裙(Ｑ)",
+      "faf": "褶裙"
+    },
+    {
+      "file": "fangju.html",
+      "name": "陣羽織(Ｗ)",
+      "faf": "陣羽織"
+    },
+    {
+      "file": "fangju.html",
+      "name": "兜(Ｅ)",
+      "faf": "兜"
+    },
+    {
+      "file": "fangju.html",
+      "name": "短甲(Ｒ)",
+      "faf": "短甲"
+    },
+    {
+      "file": "fangju.html",
+      "name": "鎧直垂(Ａ)",
+      "faf": "鎧直垂"
+    },
+    {
+      "file": "fangju.html",
+      "name": "掛甲(Ｓ)",
+      "faf": "掛甲"
+    },
+    {
+      "file": "fangju.html",
+      "name": "大鎧(Ｄ)",
+      "faf": "大鎧"
+    },
+    {
+      "file": "fangju.html",
+      "name": "鱗片甲(Ｆ)",
+      "faf": "磷片甲"
+    },
+    {
+      "file": "fangju.html",
+      "name": "胴丸(Ｚ)",
+      "faf": "胴丸"
+    },
+    {
+      "file": "fangju.html",
+      "name": "籠手(Ｘ)",
+      "faf": "籠手"
+    },
+    {
+      "file": "fangju.html",
+      "name": "臑當(Ｃ)",
+      "faf": "臑當"
+    },
+    {
+      "file": "jijiu.html",
+      "name": "清酒(Q)",
+      "faf": "清酒"
+    },
+    {
+      "file": "jijiu.html",
+      "name": "燒酒(W)",
+      "faf": "燒酒"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "蠍尾．妖弓(Q)",
+      "faf": "蠍尾‧妖弓"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "菊一文字則宗．太刀(W)",
+      "faf": "菊一文字則宗‧太刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "池田鬼神丸國重．銘刀(E)",
+      "faf": "池田鬼神丸國重‧銘刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "銀伊予札白糸威胴丸具足(R)",
+      "faf": "銀伊予札白糸威胴丸具足"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "長船．太刀(A)",
+      "faf": "長船‧太刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "鬼徹．妖刀(S)",
+      "faf": "鬼徹‧妖刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "正宗．武士刀(D)",
+      "faf": "正宗‧武士刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "長曾彌虎徹．銘刀(F)",
+      "faf": "長曾彌虎徹‧銘刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "葵紋越前康繼．禦神刀(Z)",
+      "faf": "葵紋越前康繼‧禦神刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "蜻蛉切．銘槍(X)",
+      "faf": "蜻蛉切‧銘槍"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "鐵碎牙．妖刀(C)",
+      "faf": "鐵碎牙‧妖刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "村正．妖刀(V)",
+      "faf": "村正‧妖刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "鬼丸國綱．銘刀(Q)",
+      "faf": "鬼丸國綱‧銘刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "三日月宗近．銘刀(W)",
+      "faf": "三日月宗近‧銘刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "梅鶯毒．妖刀(E)",
+      "faf": "梅鶯毒‧妖刀"
+    },
+    {
+      "file": "mingdao.html",
+      "name": "神息．銘刀(A)",
+      "faf": "神息‧銘刀"
+    },
+    {
+      "file": "nanman.html",
+      "name": "望遠鏡(Ｑ)",
+      "faf": "望遠鏡"
+    },
+    {
+      "file": "nanman.html",
+      "name": "河豚的毒囊(Ｗ)",
+      "faf": "河豚的毒囊"
+    },
+    {
+      "file": "nanman.html",
+      "name": "仙豆(Ｅ)",
+      "faf": "仙豆"
+    },
+    {
+      "file": "nanman.html",
+      "name": "抗魔法藥劑(Ｒ)",
+      "faf": "抗魔法葯劑"
+    },
+    {
+      "file": "nanman.html",
+      "name": "療愈結界(Ａ)",
+      "faf": "療癒結界"
+    },
+    {
+      "file": "nanman.html",
+      "name": "火繩槍(S)",
+      "faf": "火繩槍"
+    },
+    {
+      "file": "nanman.html",
+      "name": "血之寶石(Ｄ)",
+      "faf": "血之寶石"
+    },
+    {
+      "file": "nanman.html",
+      "name": "法術戒指(Ｆ)",
+      "faf": "法術戒指"
+    },
+    {
+      "file": "nanman.html",
+      "name": "茶碗(Ｚ)",
+      "faf": "茶碗"
+    },
+    {
+      "file": "nanman.html",
+      "name": "雪走(Ｘ)",
+      "faf": "雪走"
+    },
+    {
+      "file": "nanman.html",
+      "name": "冰計之書(Ｃ)",
+      "faf": "冰計之書"
+    },
+    {
+      "file": "shutan.html",
+      "name": "神速之卷(Q)",
+      "faf": "神速之卷"
+    },
+    {
+      "file": "shutan.html",
+      "name": "堅守之卷(W)",
+      "faf": "堅守之卷"
+    },
+    {
+      "file": "shutan.html",
+      "name": "奮鬥之卷(E)",
+      "faf": "奮鬥之卷"
+    },
+    {
+      "file": "shutan.html",
+      "name": "伏兵之卷(Ｒ)",
+      "faf": "伏兵之卷"
+    },
+    {
+      "file": "shutan.html",
+      "name": "天變之書(A)",
+      "faf": "天變之書"
+    },
+    {
+      "file": "shutan.html",
+      "name": "落石之書(S)",
+      "faf": "落石之書"
+    },
+    {
+      "file": "shutan.html",
+      "name": "水計之書(D)",
+      "faf": "水計之書"
+    },
+    {
+      "file": "shutan.html",
+      "name": "火計之書(F)",
+      "faf": "火計之書"
+    },
+    {
+      "file": "shutan.html",
+      "name": "雷之卷(Z)",
+      "faf": "雷之卷"
+    },
+    {
+      "file": "shutan.html",
+      "name": "法術書(C)",
+      "faf": "法術書"
+    },
+    {
+      "file": "tehe.html",
+      "name": "赤雷卷軸(Q)",
+      "faf": "赤雷卷軸"
+    },
+    {
+      "file": "tehe.html",
+      "name": "大炎上之書(W)",
+      "faf": "大炎上之書"
+    },
+    {
+      "file": "tehe.html",
+      "name": "平蜘蛛釜(E)",
+      "faf": "平蜘蛛釜"
+    },
+    {
+      "file": "tehe.html",
+      "name": "百里長靴(R)",
+      "faf": "百里長靴"
+    },
+    {
+      "file": "tehe.html",
+      "name": "破風短劍(A)",
+      "faf": "破風短劍"
+    },
+    {
+      "file": "tehe.html",
+      "name": "鬼之籠手(S)",
+      "faf": "鬼之籠手"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "強化鋼(Q)",
+      "faf": "強化鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "再生鋼(W)",
+      "faf": "再生鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "回魔鋼(E)",
+      "faf": "回魔鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "生命鋼(R)",
+      "faf": "生命鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "法力鋼(A)",
+      "faf": "法力鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "柔軟鋼(S)",
+      "faf": "柔軟鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "狂暴鋼(D)",
+      "faf": "狂暴鋼"
+    },
+    {
+      "file": "teijiang.html",
+      "name": "能量鋼(F)",
+      "faf": "能量鋼"
+    },
+    {
+      "file": "tiepao.html",
+      "name": "火繩槍(S)",
+      "faf": "火繩槍"
+    },
+    {
+      "file": "tiepao.html",
+      "name": "國崩(D)",
+      "faf": "國崩"
+    },
+    {
+      "file": "tuoma.html",
+      "name": "購買馱馬(Q)",
+      "faf": "馱馬"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "舞雷刀(Q)",
+      "faf": "舞雷刀"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "柔軟刀(W)",
+      "faf": "柔軟刀"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "金鋼杵(E)",
+      "faf": "金剛杵"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "陣太刀(R)",
+      "faf": "陣太刀"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "野太刀(A)",
+      "faf": "野太刀"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "長捲(S)",
+      "faf": "長捲"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "戒杖刀(D)",
+      "faf": "戒杖刀"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "皆朱槍(F)",
+      "faf": "皆朱槍"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "禦神法輪(Z)",
+      "faf": "禦神法輪"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "斬月槍(X)",
+      "faf": "斬月槍"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "脅差(C)",
+      "faf": "脅差"
+    },
+    {
+      "file": "wuhe.html",
+      "name": "十字槍(V)",
+      "faf": "十字槍"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "逆刃刀(Q)",
+      "faf": "逆刃刀"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "琉璃光姬(W)",
+      "faf": "琉璃光姬"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "嗜血妖刀(E)",
+      "faf": "嗜血妖刀"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "巨龍(R)",
+      "faf": "巨龍"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "吉鋼鐵(A)",
+      "faf": "吉鋼鐵"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "忍者匕首(S)",
+      "faf": "忍者匕首"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "凍雲(D)",
+      "faf": "凍雲"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "和泉守兼定(F)",
+      "faf": "和泉守兼定"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "統率者鐵扇(Z)",
+      "faf": "統率者鐵扇"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "河豚毒(X)",
+      "faf": "河豚毒"
+    },
+    {
+      "file": "wuhe1.html",
+      "name": "神隱(V)",
+      "faf": "神隱"
+    },
+    {
+      "file": "wujia.html",
+      "name": "力量手套(Q)",
+      "faf": "力量手套"
+    },
+    {
+      "file": "wujia.html",
+      "name": "靈活鞋子(W)",
+      "faf": "靈活鞋子"
+    },
+    {
+      "file": "wujia.html",
+      "name": "智慧披風(E)",
+      "faf": "智慧披風"
+    },
+    {
+      "file": "wujia.html",
+      "name": "靈魂寶石(R)",
+      "faf": "靈魂寶石"
+    },
+    {
+      "file": "wujia.html",
+      "name": "魔法護身符(A)",
+      "faf": "魔法護身符"
+    },
+    {
+      "file": "wujia.html",
+      "name": "吹箭(S)",
+      "faf": "吹箭"
+    },
+    {
+      "file": "wujia.html",
+      "name": "精鋼爪(D)",
+      "faf": "精鋼爪"
+    },
+    {
+      "file": "wujia.html",
+      "name": "侍的徽章(F)",
+      "faf": "侍的徽章"
+    },
+    {
+      "file": "wujia.html",
+      "name": "孫子兵法之頁(Z)",
+      "faf": "孫子兵法之頁"
+    },
+    {
+      "file": "wujia.html",
+      "name": "地藏王菩薩木雕‧古物(X)",
+      "faf": "地藏王菩薩木雕‧古物"
+    },
+    {
+      "file": "wujia.html",
+      "name": "野獸之卷(C)",
+      "faf": "野獸之卷"
+    },
+    {
+      "file": "wujia.html",
+      "name": "狂風之書(V)",
+      "faf": "狂風之書"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "打刀(Ｑ)",
+      "faf": "打刀"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "太刀(Ｗ)",
+      "faf": "太刀"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "薙刀(Ｅ)",
+      "faf": "薙刀"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "杵杖(Ｒ)",
+      "faf": "杵杖"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "錫杖(Ａ)",
+      "faf": "錫杖"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "長槍(Ｓ)",
+      "faf": "長槍"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "伏魔輪杖(Ｄ)",
+      "faf": "伏魔輪杖"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "役法輪(Ｆ)",
+      "faf": "役法輪"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "妖刀(Ｚ)",
+      "faf": "妖刀"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "鋒利短刀(Ｘ)",
+      "faf": "鋒利短刀"
+    },
+    {
+      "file": "wuqi.html",
+      "name": "巨斧(Ｃ)",
+      "faf": "巨斧"
+    },
+    {
+      "file": "yihe.html",
+      "name": "颶風符(Q)",
+      "faf": "颶風符"
+    },
+    {
+      "file": "yihe.html",
+      "name": "爆裂彈(W)",
+      "faf": "爆裂彈"
+    },
+    {
+      "file": "yihe.html",
+      "name": "手裡劍(E)",
+      "faf": "手裏劍"
+    },
+    {
+      "file": "yihe.html",
+      "name": "吹箭(S)",
+      "faf": "吹箭"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "鐵木樹枝(W)",
+      "faf": "鐵木樹枝"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "飾環(Q)",
+      "faf": "飾環"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "仙豆(E)",
+      "faf": "仙豆"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "抗魔法葯劑(R)",
+      "faf": "抗魔法葯劑"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "療癒結界(A)",
+      "faf": "療癒結界"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "毒之戒指(S)",
+      "faf": "毒之戒指"
+    },
+    {
+      "file": "zahuo.html",
+      "name": "洞察寶石(D)",
+      "faf": "洞察寶石"
+    }
+  ],
+  "applied": true
+}
