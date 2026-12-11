@@ -172,8 +172,7 @@
       filledSkills(h).forEach(sk => {
         const calc = dpsFx(sk.fx);
         on[sk.key] = !!(calc && !sk.active);
-        const mx = skillMaxLvl(sk);
-        lvl[sk.key] = sk.key==='T' ? Math.min(2, mx||2) : (mx<=1 ? mx : mx);
+        lvl[sk.key] = isPointSkillKey(sk.key) ? skillPointCap(sk.key) : 1;
       });
       state[side].skillOn = on;
       state[side].skillLvl = lvl;
@@ -258,12 +257,14 @@
       $('sheet-hero-name').textContent = h.name;
       $('sheet-hero-sub').textContent = h.faction + '｜' + attrLabel(h.primaryAttr) + (h.typeLine?('｜'+h.typeLine):'');
       const lv = side==='attacker' ? state.attacker.lvl : state.defender.lvl;
+      const yp = yellowPoints(side);
+      const spent = skillPointsSpent(side);
       const atLv = (b,g)=> (b + g*(lv-1)).toFixed(1);
       const sorted = filledSkills(h);
       let skillsHtml = sorted.map(s => {
           const fx = fmtSkillFx(s.fx);
           return '<div class="bg-[#1a1e27] border border-gray-800 rounded-lg p-2.5">'+
-            '<div class="text-xs font-semibold text-amber-200">'+s.key+'　'+(s.name||'')+'　<span class="text-gray-500 font-normal">'+(s.kind||'')+(s.active?'／主動':'／被動')+'</span>'+(s.base?'　<span class="text-sky-300 font-normal">基底 '+s.base+'</span>':'')+'</div>'+
+            '<div class="text-xs font-semibold text-amber-200">'+s.key+'　'+(s.name||'')+'　<span class="text-gray-500 font-normal">'+(s.kind||'')+(s.active?'／主動':'／被動')+'</span>'+(s.base?basePill(s.base):'')+'</div>'+
             (s.desc ? '<div class="text-[11px] text-gray-400 mt-1">'+s.desc+'</div>' : '')+
             (fx ? '<div class="text-[11px] text-emerald-300/90 mt-1 font-mono-num">計算用：'+fx+'</div>' : '<div class="text-[11px] text-gray-500 mt-1">不計入普攻 DPS</div>')+
             '</div>';
@@ -277,7 +278,7 @@
         '<div class="bg-[#191c24] rounded p-2"><div class="text-emerald-300">敏捷 '+(h.primaryAttr==="agi"?"（主）":"")+'</div><div class="text-white text-sm mt-0.5">'+h.baseAgi+' + '+h.agiPerLvl+'/級</div><div class="text-gray-500">Lv'+lv+' → '+atLv(h.baseAgi,h.agiPerLvl)+'</div></div>'+
         '<div class="bg-[#191c24] rounded p-2"><div class="text-sky-300">智力 '+(h.primaryAttr==="int"?"（主）":"")+'</div><div class="text-white text-sm mt-0.5">'+h.baseInt+' + '+h.intPerLvl+'/級</div><div class="text-gray-500">Lv'+lv+' → '+atLv(h.baseInt,h.intPerLvl)+'</div></div>'+
         '</div>'+
-        '<p class="text-[10px] text-gray-500 mt-2">主屬每點 +1 攻擊；力量 +25 HP；敏捷 +0.3 護甲、+2% 攻速。</p>'+
+        '<p class="text-[10px] text-gray-500 mt-2">主屬每點 +1 攻擊；力量 +25 HP；敏捷 +0.3 護甲、+2% 攻速。黃點 '+yp+' = min(10, Lv'+lv+' − 技能點 '+spent+'），每點全能力 +2。</p>'+
         '</div>'+
         '<div class="text-xs font-bold text-amber-300/90">全部技能（D／W／E／R／T）</div>'+
         skillsHtml + rNote;
@@ -797,8 +798,12 @@
     }
     function setSkillLvl(side, key, v){
       if (!state[side].skillLvl) state[side].skillLvl = {};
-      state[side].skillLvl[key] = +v;
+      const n = +v;
+      state[side].skillLvl[key] = isPointSkillKey(key) ? Math.max(0, Math.min(skillPointCap(key), n)) : Math.max(0, Math.min(1, n));
       updateAll();
+    }
+    function nudgeSkillLvl(side, key, d){
+      setSkillLvl(side, key, ((state[side].skillLvl||{})[key]||0) + (+d||0));
     }
     function renderSkillPanel(side, h){
       const box = $(side==='attacker' ? 'atk-skill-panel' : 'def-skill-panel');
@@ -808,21 +813,36 @@
       const sameHero = box.dataset.heroId === state[side].heroId;
       const expanded = new Set(sameHero ? Array.from(box.querySelectorAll('details[open]')).map(detail => detail.dataset.skillKey) : []);
       box.dataset.heroId = state[side].heroId;
-      box.innerHTML = filledSkills(h).map(sk => {
+      const spent = skillPointsSpent(side);
+      const yp = yellowPoints(side);
+      const heroLv = state[side].lvl || 1;
+      const yellowCard = '<div class="bg-[#241c12] border border-amber-700/50 rounded-lg p-3">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2">'
+        + '<div class="text-sm text-amber-200 font-semibold">黃點 <span class="font-mono-num text-lg text-amber-300">'+yp+'</span></div>'
+        + '<div class="text-[11px] font-mono-num text-gray-400">可用點 = 等級 '+heroLv+' − 技能 '+spent+'（W/E/R 各 0–4，T 0–2）</div>'
+        + '</div>'
+        + '<div class="text-[11px] text-amber-100/80 mt-1">每點：力量／敏捷／智慧各 +2（黃點上限 10）。升級可點技能或黃點；黃點會加進三圍黃字。</div>'
+        + (spent>heroLv ? '<div class="text-[11px] text-red-300 mt-1">技能點已超過等級，黃點為 0。</div>' : '')
+        + '</div>';
+      box.innerHTML = yellowCard + filledSkills(h).map(sk => {
         const calc = dpsFx(sk.fx);
         const on = !!(state[side].skillOn||{})[sk.key];
-        const mx = skillMaxLvl(sk);
+        const mx = isPointSkillKey(sk.key) ? skillPointCap(sk.key) : 1;
         const lv = (state[side].skillLvl||{})[sk.key] || 0;
-        let opts = '';
-        for (let i=0;i<=mx;i++) opts += '<option value="'+i+'"'+(i===lv?' selected':'')+'>Lv.'+i+'</option>';
+        const btnCls = 'w-8 h-8 rounded bg-[#13161d] border border-gray-600 text-amber-200 text-base leading-none disabled:opacity-30 disabled:cursor-not-allowed';
+        const lvlCtrl = '<div class="flex items-center gap-1" role="group" aria-label="'+escHtml(sk.name)+'技能等級">'
+          + '<button type="button" class="'+btnCls+'" '+(lv<=0?'disabled':'')+' onclick="nudgeSkillLvl(\''+side+'\',\''+sk.key+'\',-1)" aria-label="降低">−</button>'
+          + '<span class="font-mono-num text-amber-200 text-xs w-10 text-center">Lv.'+lv+'</span>'
+          + '<button type="button" class="'+btnCls+'" '+(lv>=mx?'disabled':'')+' onclick="nudgeSkillLvl(\''+side+'\',\''+sk.key+'\',1)" aria-label="提高">+</button>'
+          + '</div>';
         const tog = calc
           ? '<label class="flex items-center gap-2 text-xs '+(on?'text-emerald-300':'text-gray-400')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleSkillOn(\''+side+'\',\''+sk.key+'\',this.checked)" class="accent-emerald-500">計入</label>'
-            + '<select aria-label="'+escHtml(sk.name)+'技能等級" onchange="setSkillLvl(\''+side+'\',\''+sk.key+'\',this.value)" class="bg-[#13161d] border border-gray-700 rounded px-2 py-1 text-xs font-mono-num text-amber-200">'+opts+'</select>'
-          : '<span class="text-xs text-gray-500">不計入普攻</span>';
+            + (isPointSkillKey(sk.key) ? lvlCtrl : '<span class="text-[11px] text-gray-500">天生</span>')
+          : (isPointSkillKey(sk.key) ? lvlCtrl : '<span class="text-xs text-gray-500">不計入普攻</span>');
         const fxline = calc ? '<div class="text-xs text-emerald-400/80 mt-2 font-mono-num">'+escHtml(fmtSkillFx(sk.fx))+'</div>' : '';
         return '<div class="bg-[#191c24] border border-gray-800 rounded-lg p-3"><div class="skill-heading">'
           + '<span class="font-mono-num text-amber-300 text-sm font-bold">'+sk.key+'</span>'
-          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+(sk.base?'　基底 '+escHtml(sk.base):'')+'</div></div>'
+          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+(sk.base?basePill(sk.base):'')+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+'</div></div>'
           + '<div class="skill-controls">'+tog+'</div></div>'
           + '<details class="dps-fold mt-2" data-skill-key="'+sk.key+'"'+(expanded.has(sk.key)?' open':'')+'><summary>技能說明'+(calc?'與計算效果':'')+'</summary>'
           + '<div class="skill-description text-gray-400 mt-2">'+escHtml(sk.desc||'無技能說明')+'</div>'+fxline+'</details></div>';
@@ -911,7 +931,7 @@
         '均攻 '+(st.avg||0).toFixed(1)+' = 白字骰均 '+(st.dice||0).toFixed(0)+' + '+pN+'型每點+1 '+(st.primary||0).toFixed(1)+' + 技能加攻 '+(st.skillWhite||0).toFixed(1)+' + 綠字 '+(st.green||0).toFixed(1)+'\n'+
         (st.attackBaseAdd ? ('三段加攻 '+st.attackBaseAdd.toFixed(1)+' =（基礎攻擊 '+st.dice.toFixed(1)+' + 全部主屬 '+st.primary.toFixed(1)+'）× '+((extra.attackBasePct||0)*100).toFixed(0)+'%，不含武器直接加攻，已納入綠字\n') : '')+
         (st.targetIasReduction ? ('目標技能降攻速 −'+st.targetIasReduction.toFixed(0)+'%，已從總 IAS 扣除後套用攻速上限\n') : '')+
-        '三圍 力 白'+(st.strWhite||0).toFixed(1)+'（英雄'+baseStr.toFixed(1)+' +技能'+((st.strWhite||0)-baseStr).toFixed(1)+'）＋綠'+(st.strGreen||0).toFixed(1)+'（裝備）＝'+(st.str||0).toFixed(1)+
+        '三圍 力 白'+(st.strWhite||0).toFixed(1)+'（英雄'+baseStr.toFixed(1)+' +技能／黃點'+((st.strWhite||0)-baseStr).toFixed(1)+'）＋綠'+(st.strGreen||0).toFixed(1)+'（裝備）＝'+(st.str||0).toFixed(1)+
         '　敏 白'+(st.agiWhite||0).toFixed(1)+'＋綠'+(st.agiGreen||0).toFixed(1)+'＝'+(st.agi||0).toFixed(1)+
         '　智 白'+(st.intWhite||0).toFixed(1)+'＋綠'+(st.intGreen||0).toFixed(1)+'＝'+(st.int||0).toFixed(1);
     }
@@ -990,6 +1010,7 @@
       }
 
       const stream = acquireStream(C_ah, C_items, 0, C_timing, C_bon.list);
+      const poisonPack = pickChronicPoison(stream);
       const crits = stream.filter(x => x.kind==='crit');
       const cex = expectedCritMult(crits);
       const bashPack = expectedBash(stream);
@@ -997,7 +1018,7 @@
       const bashE = bashPack.e;
       const trueE = crits.reduce((s,c)=> s + (c.trueDmg||0)*(c.chance||0), 0);
       const onHitE = (C_bon.list||[]).reduce((s,a)=>{
-        if (!a.fx.onHitDmg) return s;
+        if (!a.fx.onHitDmg || a.fx.trueHitDmg || a.fx.indepTruePerSec || a.fx.indepMagicPerSec || a.fx.poisonTruePerSec) return s;
         const ch = asRate(fxAt(a.fx.onHitChance||[1], a.lvl));
         return s + ch * fxAt(a.fx.onHitDmg, a.lvl);
       }, 0);
@@ -1022,6 +1043,7 @@
       const blockedHit = blockPhysicalHit(baseHit, C_dItems, C_dBon, physicalHitPack.list);
       const physAfter = blockedHit.dmg * (1-physRed) * hit;
       const magicAfter = (magicPerHit + cleaveE) * (1-(C_dst.mres||0)) * hit;
+      const dots = collectIndependentDots(C_bon.list, C_dst.mres, C_ast.aps, hit);
       let cloneMul = 1;
       (C_bon.list||[]).forEach(a => {
         if (!a.fx.cloneAtk) return;
@@ -1029,8 +1051,9 @@
         cloneMul += n * fxAt(a.fx.cloneAtk, a.lvl);
       });
       const dpsP = physAfter * C_ast.aps * cloneMul;
-      const dpsM = magicAfter * C_ast.aps;
-      const dps = dpsP + dpsM;
+      const dpsM = magicAfter * C_ast.aps + dots.magicPerSec;
+      const dpsPoison = poisonPack.dps + dots.truePerSec + dots.trueHitDps;
+      const dps = dpsP + dpsM + dpsPoison;
       const atkCp = slotCpList('attacker', dItems);
       const defCp = slotCpList('defender', aItems);
       renderSlots('attacker', atkCp);
@@ -1047,6 +1070,7 @@
       $('res-total-dps').textContent = dps.toFixed(1);
       $('res-phys-dps').textContent = dpsP.toFixed(1);
       $('res-magic-dps').textContent = dpsM.toFixed(1);
+      if ($('res-true-dps')) $('res-true-dps').textContent = dpsPoison.toFixed(1);
       if ($('res-orb-rate')) {
         if (lsCoverOrb) $('res-orb-rate').textContent = '法球實際發動率：0%（吸血蓋過）';
         else if (!orb) $('res-orb-rate').textContent = '法球實際發動率：—（無法球）';
@@ -1054,7 +1078,7 @@
       }
       $('res-lifesteal-hps').textContent = hps.toFixed(1);
       $('res-ttk').textContent = '預計擊殺目標時間: ' + ttk.toFixed(2) + ' 秒';
-      const summaryValues = {total:dps.toFixed(1), physical:dpsP.toFixed(1), magic:dpsM.toFixed(1), hps:hps.toFixed(1), ttk:ttk.toFixed(2)};
+      const summaryValues = {total:dps.toFixed(1), physical:dpsP.toFixed(1), magic:dpsM.toFixed(1), true:dpsPoison.toFixed(1), hps:hps.toFixed(1), ttk:ttk.toFixed(2)};
       Object.entries(summaryValues).forEach(([key, value]) => {
         if ($('summary-'+key)) $('summary-'+key).textContent = value;
       });
@@ -1066,13 +1090,16 @@
         '③ 單下實傷 = 格擋後 '+blockedHit.dmg.toFixed(1)+' × 命中 × (1−減傷) = 物理 '+physAfter.toFixed(1)+'；粉碎波期望 '+cleaveE.toFixed(1)+' ×(1−魔抗)×命中 已計入魔法 '+magicAfter.toFixed(1)+'\n'+
         '④ 攻速：IAS '+C_ast.ias.toFixed(1)+'% → 間隔 '+C_ast.cd.toFixed(2)+'s → APS '+C_ast.aps.toFixed(2)+' = 1/間隔\n'+
         '⑤ 物理 DPS = 單下實傷 × APS'+(cloneMul>1?(' × 分身 '+cloneMul.toFixed(2)):'')+' = '+dpsP.toFixed(1)+'\n'+
-        '⑥ 總 DPS = 物理 '+dpsP.toFixed(1)+' + 魔法 '+dpsM.toFixed(1)+' = '+dps.toFixed(1)+'　TTK = HP '+C_dst.hp.toFixed(0)+' ÷ DPS = '+ttk.toFixed(2)+'s';
+        '⑥ 真傷 DPS = 慢性毒 '+poisonPack.dps.toFixed(1)+' + 獨立每秒 '+dots.truePerSec.toFixed(1)+' + 每擊真傷 '+dots.trueHitDps.toFixed(1)+' = '+dpsPoison.toFixed(1)+'\n'+
+        '⑦ 總 DPS = 物理 '+dpsP.toFixed(1)+' + 魔法 '+dpsM.toFixed(1)+' + 真傷 '+dpsPoison.toFixed(1)+' = '+dps.toFixed(1)+'　TTK = HP '+C_dst.hp.toFixed(0)+' ÷ DPS = '+ttk.toFixed(2)+'s';
       if ($('res-total-num')) $('res-total-num').textContent = (physAfter + magicAfter).toFixed(1) + ' 單下實傷';
       if ($('res-total-den')) $('res-total-den').textContent = C_ast.cd.toFixed(2) + 's 間隔';
       if ($('res-phys-num')) $('res-phys-num').textContent = physAfter.toFixed(1) + ' 物理單下';
       if ($('res-phys-den')) $('res-phys-den').textContent = C_ast.cd.toFixed(2) + 's 間隔';
-      if ($('res-magic-num')) $('res-magic-num').textContent = magicAfter.toFixed(1) + ' 法球+粉碎波';
+      if ($('res-magic-num')) $('res-magic-num').textContent = magicAfter.toFixed(1) + ' 法球+粉碎波'+(dots.magicPerSec?(' +火海'+dots.magicPerSec.toFixed(1)+'/s'):'');
       if ($('res-magic-den')) $('res-magic-den').textContent = C_ast.cd.toFixed(2) + 's 間隔';
+      if ($('res-true-num')) $('res-true-num').textContent = dpsPoison.toFixed(1) + ' 真傷／秒';
+      if ($('res-true-den')) $('res-true-den').textContent = (poisonPack.src||dots.truePerSec||dots.trueHitDps) ? ((poisonPack.src?poisonPack.src.name:'')+(dots.notes.length?((poisonPack.src?'；':'')+dots.notes.map(n=>n.src).join('；')):'')) : '無真傷';
 
       const tb = $('crit-breakdown-body');
       tb.innerHTML = '';
@@ -1149,18 +1176,20 @@
       $('formula-log-1').textContent = '三圍與裝備數值以 11.2B 資料站為準；資料站未列白字骰時用 20–26。BAT 預設 1.80（相沖表）。';
       $('formula-log-2').textContent = '一擊斬與狂怒擊每下各骰一次。兩個都中時才看取得順序：一擊斬A→狂怒→一擊斬B，與A同時狂怒有效，與B同時狂怒被蓋。';
       $('formula-log-3').textContent = '粉碎波（神息／赤炎之怒／雷霆刃／血刃亂舞／炎龍）互不相沖，各骰各算，吃魔抗、無視魔免；三把神息可同時中。暴擊抑制法球但不壓粉碎波。';
-      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +15MP、+0.05回魔；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。';
+      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +15MP、+0.05回魔；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋、不被暴擊／吸血／法球壓掉。同組只計最後取得／學習的一個。';
 
       const itemBits = C_items.filter(Boolean).map(it => it.name+' 金'+(it.price||0)+(it.base?(' 基底'+it.base):'')+' 攻+'+(it.dmg||0)+(it.ias?(' 攻速+'+it.ias+'%'):'')+(it.critChance?(' 一擊斬'):'')+(it.blockAmt?(' 格擋'):'')).join('；') || '無裝備';
       const critBits = crits.map(c => c.name+' '+((c.chance||0)*100).toFixed(0)+'%×'+c.mult).join('；') || '無一擊斬';
       const bashBits = bashes.map(b => b.name+' '+(b.chance*100).toFixed(0)+'% +'+b.dmg).join('；') || '無狂怒擊';
       const skillBits = (C_bon.notes||[]).map(n => n.src+' → '+n.stat+' +'+n.v).join('；') || '無額外技能加成';
       if ($('res-total-tip')) $('res-total-tip').textContent =
-        '最終 DPS = 單下實傷 ÷ 攻擊間隔\n= ('+physAfter.toFixed(1)+' 物理 + '+magicAfter.toFixed(1)+' 法球) ÷ '+C_ast.cd.toFixed(2)+'s\n裝備：'+itemBits+'\n技能：'+skillBits;
+        '最終 DPS = 物理 + 魔法 + 慢性毒每秒真傷\n= ('+physAfter.toFixed(1)+' 物理 + '+magicAfter.toFixed(1)+' 法球) ÷ '+C_ast.cd.toFixed(2)+'s + 毒 '+dpsPoison.toFixed(1)+'\n裝備：'+itemBits+'\n技能：'+skillBits;
       if ($('res-phys-tip')) $('res-phys-tip').textContent =
         '物理 DPS = 單下實傷 ÷ 間隔\n單下 = 均攻 '+C_ast.avg.toFixed(1)+' × 暴擊 '+cex.mult.toFixed(3)+' + 狂怒 '+bashE.toFixed(1)+' + 真實 '+trueE.toFixed(1)+' + 普攻附加 '+onHitE.toFixed(1)+' + 獨立物理 '+physicalHitPack.e.toFixed(1)+'（不乘暴擊，獨立格擋）\n格擋後 '+blockedHit.dmg.toFixed(1)+(blockedHit.notes.length?('（'+blockedHit.notes.join('；')+'）'):'')+'\n再 × 命中 '+(hit*100).toFixed(1)+'% × (1-護甲減傷 '+(physRed*100).toFixed(1)+'%)\n一擊斬：'+critBits+'\n狂怒擊：'+bashBits;
       if ($('res-magic-tip')) $('res-magic-tip').textContent =
         (orb||cleaves.length ? ((orb?(orb.name+' 金'+(orb.price||0)+' '+(orbChance*100).toFixed(0)+'%×'+orbDmg+'（暴擊抑制）\n'):'無法球\n')+'粉碎波：'+(cleaves.map(c=>c.name+' '+(c.chance*100).toFixed(0)+'%×'+c.dmg).join('；')||'無')+'\n單下魔法實傷 '+magicAfter.toFixed(1)+'（已×魔抗×命中，不相沖）') : '無法球／粉碎波。此欄不是裝備攻擊力。');
+      if ($('res-true-tip')) $('res-true-tip').textContent =
+        '真傷欄 = 慢性毒 '+poisonPack.dps.toFixed(1)+' + 獨立每秒 '+(dots.truePerSec).toFixed(1)+' + 每擊真傷×命中×APS '+dots.trueHitDps.toFixed(1)+' = '+dpsPoison.toFixed(1)+'\n慢性毒同組只計最後一個'+(poisonPack.src?('：'+poisonPack.src.name):'（無）')+'。平手疾病／最上毒氣係獨立每秒真傷，可同慢性毒疊。稻姬蠍毒按命中、不吃護甲。唔計入魔法欄。';
       if ($('res-ls-tip')) $('res-ls-tip').textContent =
         'HPS = 物理單下實傷 '+physAfter.toFixed(1)+' × 吸血 '+(ls*100).toFixed(0)+'% × APS '+C_ast.aps.toFixed(2)+'\n護甲減傷 '+(physRed*100).toFixed(1)+'% 已計入\n來源：'+(C_items.filter(Boolean).filter(i=>i.lifesteal).map(i=>i.name+' '+(i.lifesteal*100)+'%').join('；')||'無');
 

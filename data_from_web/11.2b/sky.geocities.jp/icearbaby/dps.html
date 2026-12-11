@@ -251,7 +251,7 @@
       <button type="button" id="summary-switch" class="summary-switch" onclick="setFocusSide(otherSide(state.focusSide))" aria-label="切換攻擊方向">⇄ 切換</button>
       <div class="summary-metrics">
         <div class="summary-metric summary-primary"><span class="summary-label">總 DPS</span><span id="summary-total" class="summary-value font-mono-num">0.0</span></div>
-        <div class="summary-metric summary-secondary"><span class="summary-label">物理／魔法</span><span class="summary-value font-mono-num"><span id="summary-physical">0.0</span>／<span id="summary-magic">0.0</span></span></div>
+        <div class="summary-metric summary-secondary"><span class="summary-label">物理／魔法／真傷</span><span class="summary-value font-mono-num"><span id="summary-physical">0.0</span>／<span id="summary-magic">0.0</span>／<span id="summary-true" class="text-violet-300">0.0</span></span></div>
         <div class="summary-metric summary-secondary"><span class="summary-label">吸血 HPS</span><span id="summary-hps" class="summary-value font-mono-num text-red-300">0.0</span></div>
         <div class="summary-metric"><span class="summary-label">預估擊殺</span><span class="summary-value font-mono-num"><span id="summary-ttk">—</span><span class="text-xs text-gray-400"> 秒</span></span></div>
       </div>
@@ -302,10 +302,10 @@
       <div id="engine-diagnostics-panel" class="mb-4 space-y-2"></div>
 
       <p class="text-xs text-gray-500 mb-3">普攻期望值比較，非完整技能連招或雙方對戰模擬。調整配裝後，上方摘要即時同步。</p>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div class="dps-card bg-gradient-to-br from-amber-950/40 via-[#1a1e27] to-[#14171f] border border-amber-500/40 rounded-xl p-4 relative">
           <div class="text-xs font-medium text-amber-300/90 flex items-center justify-between">
-            <span>總有效 DPS（物理＋魔法）</span>
+            <span>總有效 DPS（物理＋魔法＋真傷）</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">最終實傷</span>
           </div>
           <div class="tipwrap cursor-help w-fit">
@@ -345,6 +345,20 @@
           <div class="dps-frac mt-2">
             <span class="num" id="res-magic-num">0</span>
             <span class="den" id="res-magic-den">間隔 — s</span>
+          </div>
+        </div>
+        <div class="dps-card bg-[#1a1e27] border border-violet-900/60 rounded-xl p-4">
+          <div class="text-xs font-medium text-violet-300 flex items-center justify-between">
+            <span>真實傷害 DPS</span>
+            <span class="text-[10px] text-violet-400/80">不乘 APS、不吃護甲</span>
+          </div>
+          <div class="tipwrap cursor-help w-fit">
+            <div id="res-true-dps" class="font-mono-num text-2xl sm:text-3xl font-bold text-violet-300 mt-1.5">0.0</div>
+            <div id="res-true-tip" class="tip"></div>
+          </div>
+          <div class="dps-frac mt-2">
+            <span class="num" id="res-true-num">0</span>
+            <span class="den" id="res-true-den">每秒（不乘 APS）</span>
           </div>
         </div>
         <div class="dps-card bg-[#1a1e27] border border-red-900/60 rounded-xl p-4">
@@ -513,7 +527,7 @@
             </details>
           </div>
           <div class="bg-[#1c2029] border border-gray-800 rounded-lg p-3 space-y-2">
-            <div class="text-[11px] text-gray-400">D／W／E／R／T 五欄皆顯示；有普攻計算的技能可獨立開關。</div>
+            <div class="text-[11px] text-gray-400">W／E／R 0–4、T 0–2 用加減掣（預設滿級）。D／N 天生 1 級、唔食點。黃點 = 等級 − 已用技能點（上限 10），每點力敏智各 +2。</div>
             <div id="atk-skill-panel" class="space-y-1.5"></div>
             <div id="hero-timing-box" class="pt-2 border-t border-gray-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span id="hero-timing-label" class="text-xs text-gray-300">被動技學習時機（測試基底順序）：</span>
@@ -639,7 +653,7 @@
             </details>
           </div>
           <div id="def-hero-passive-box" class="bg-[#1c2029] border border-gray-800 rounded-lg p-3 space-y-1.5">
-            <div class="text-[11px] text-gray-400">D／W／E／R／T；有普攻計算的技能可獨立開關</div>
+            <div class="text-[11px] text-gray-400">W／E／R 0–4、T 0–2 用加減掣（預設滿級）。D／N 天生 1 級、唔食點。黃點 = 等級 − 已用技能點（上限 10），每點力敏智各 +2。</div>
             <div id="def-skill-panel" class="space-y-1.5"></div>
             <div class="pt-2 border-t border-gray-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span class="text-xs text-gray-300">被動技學習時機：</span>
