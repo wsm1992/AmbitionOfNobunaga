@@ -503,7 +503,7 @@
       const dpsOff = computeTotalDps(aOff, dOff, atk, def);
       const contrib = (side===atk) ? (dpsOn - dpsOff) : (dpsOff - dpsOn);
       const cp = contrib / (it.price / 1000);
-      return isFinite(cp) ? cp : null;
+      return isFinite(cp) ? {dps: contrib, cp} : null;
     }
     function setItemGroup(mode){
       itemGroupMode = (mode==='shop') ? 'shop' : 'cat';
@@ -557,7 +557,8 @@
       const box = $('modal-item-list');
       box.innerHTML = '';
       const asAtk = modalSide === (state.focusSide || 'attacker');
-      const cpLabel = asAtk ? '輸出CP' : '減傷CP';
+      const cpLabel = asAtk ? '輸出性價比' : '減傷性價比';
+      const dpsLabel = asAtk ? 'DPS貢獻' : '減少來攻DPS';
       const matchQuery = (it) => {
         if (!textMatch(q, [it.name, it.shop, it.desc, it.cat, String(it.price||'')])) return false;
         const p = it.price||0;
@@ -585,8 +586,8 @@
         if (sort==='price-desc') return (b.price||0) - (a.price||0);
         if (sort==='cp-desc' || sort==='cp-asc') {
           const ca = cpMap[a.id], cb = cpMap[b.id];
-          const na = (ca==null || !isFinite(ca)) ? -Infinity : ca;
-          const nb = (cb==null || !isFinite(cb)) ? -Infinity : cb;
+          const na = ca ? ca.cp : -Infinity;
+          const nb = cb ? cb.cp : -Infinity;
           return sort==='cp-desc' ? (nb - na) : (na - nb);
         }
         return 0;
@@ -598,7 +599,7 @@
         b.onmouseenter = () => paintInspect(it);
         b.onmouseleave = () => paintInspect(state.inspectId ? ITEMS[state.inspectId] : null);
         const cp = needCp ? cpMap[it.id] : null;
-        const cpHtml = (cp==null || !isFinite(cp)) ? '' : `<div class="text-[10px] font-mono-num ${asAtk?'text-amber-300':'text-sky-300'}">${cpLabel} ${cp.toFixed(1)}</div>`;
+        const cpHtml = !cp ? '' : `<div class="text-[11px] font-mono-num ${asAtk?'text-amber-300':'text-sky-300'}">${dpsLabel} ${(cp.dps>=0?'+':'')+cp.dps.toFixed(1)}　${cpLabel} ${cp.cp.toFixed(1)}/千金</div>`;
         b.innerHTML = `<img src="${it.img}" alt="${it.name}" class="w-12 h-12 rounded object-cover bg-black/40" onerror="this.style.opacity=0.2">
           <div class="min-w-0"><div class="text-sm text-white truncate">${it.name}</div>
           <div class="text-[10px] text-amber-300/80">金 ${it.price||0}　${it.shop}</div>
@@ -704,15 +705,11 @@
       inspectItem(itemId);
       closeItemModal();
     }
-    function swapSlot(side, i, dir){
-      const j = i + dir;
-      if (j<0 || j>5) return;
+    function moveSlot(side, from, to){
+      if (from===to || to<0 || to>5) return;
       commitLoadout(side, () => {
-        const a = state[side].slots;
-        [a[i], a[j]] = [a[j], a[i]];
         if (!state[side].hidden) state[side].hidden = [false,false,false,false,false,false];
-        const h = state[side].hidden;
-        [h[i], h[j]] = [h[j], h[i]];
+        [state[side].slots, state[side].hidden].forEach(a => a.splice(to, 0, a.splice(from, 1)[0]));
       });
     }
     function clearInventory(side){
@@ -766,40 +763,116 @@
       return state[side].slots.reduce((s,id,i) => s + ((id && !hid[i] && ITEMS[id] && ITEMS[id].price) || 0), 0);
     }
 
-    function renderSlots(side, cpBySlot){
+    function renderSlots(side, valueBySlot){
       const wrap = $(side==='attacker'?'attacker-slots':'defender-slots');
       wrap.innerHTML = '';
       if (!state[side].hidden) state[side].hidden = [false,false,false,false,false,false];
       state[side].slots.forEach((id, i) => {
         const it = id ? ITEMS[id] : null;
         const hidden = !!(state[side].hidden && state[side].hidden[i]);
-        const d = document.createElement('div');
-        d.className = 'wc3-slot rounded-lg p-2 flex items-center gap-2 cursor-pointer min-h-[64px]' + (hidden ? ' opacity-40' : '');
-        d.onclick = () => {
+        const card = document.createElement('div');
+        card.className = 'wc3-slot slot-card' + (hidden ? ' is-hidden' : '');
+        card.dataset.slot = i;
+        const val = valueBySlot && valueBySlot[i];
+        const asAtk = side === (state.focusSide || 'attacker');
+        const fmtSigned = (v) => (v>=0?'+':'') + v.toFixed(1);
+        let valueHtml = '';
+        if (val && isFinite(val.dps)) {
+          const tone = (val.dps>=0) ? (asAtk?'text-amber-300':'text-sky-300') : 'text-red-300';
+          const dpsTitle = asAtk ? 'DPS貢獻 = 顯示DPS − 隱藏DPS' : '減少來攻DPS = 隱藏DPS − 顯示DPS';
+          const cpTitle = asAtk
+            ? '輸出性價比 = DPS貢獻 ÷ (金價/1000)，即每千金增加多少輸出DPS'
+            : '減傷性價比 = 減少來攻DPS ÷ (金價/1000)，即每千金減少多少來攻DPS';
+          valueHtml = `<span class="slot-value font-mono-num ${tone}" title="${dpsTitle}"><span>${asAtk?'DPS貢獻':'減少來攻DPS'}</span><b>${fmtSigned(val.dps)}</b></span>`
+            + ((val.cp!=null && isFinite(val.cp))
+              ? `<span class="slot-value font-mono-num ${tone}" title="${cpTitle}"><span>${asAtk?'輸出性價比':'減傷性價比'}</span><b>${val.cp.toFixed(1)}<small>/千金</small></b></span>`
+              : '');
+        }
+        const itemLabel = escHtml('第 '+(i+1)+' 格'+(it?' '+it.name:''));
+        card.innerHTML = `<button type="button" class="slot-main${hidden?' slot-muted':''}" aria-label="${itemLabel}，${it?'更換':'選擇'}裝備">
+          ${it
+            ? `<img src="${it.img}" alt="" class="object-cover" onerror="this.style.opacity=0.2">
+               <span class="slot-info"><span class="slot-name block">${escHtml(it.name)}${hidden?'（已隱藏）':''}</span>
+               <span class="slot-meta block">#${i+1} · 金 ${it.price||0}${it.blockAmt?(' · 格擋 '+(it.blockChance*100)+'%/'+it.blockAmt):''}</span>
+               ${valueHtml}</span>`
+            : `<span class="slot-placeholder bg-black/30 border border-dashed border-gray-700 flex items-center justify-center text-xl text-gray-500">＋</span>
+               <span class="slot-info"><span class="slot-name block">空欄 #${i+1}</span><span class="slot-meta block">點擊選擇裝備</span></span>`}
+          </button>
+          ${it?`<div class="slot-actions">
+            <button type="button" class="slot-action" aria-label="${hidden?'顯示':'隱藏'}${itemLabel}" aria-pressed="${hidden}" onclick="toggleHideSlot('${side}',${i})">${hidden?'顯示裝備':'隱藏裝備'}</button>
+            <button type="button" class="slot-action slot-drag" title="按住拖動調整取得順序（鍵盤可用方向鍵）" aria-label="${itemLabel}，按住拖動調整取得順序">⠿ 拖動</button>
+          </div>`:''}`;
+        card.querySelector('.slot-main').onclick = () => {
           if (it) inspectItem(it.id);
           openItemModal(side, i);
         };
-        const cp = cpBySlot && cpBySlot[i];
-        const asAtk = side === (state.focusSide || 'attacker');
-        const cpTxt = (cp==null || !isFinite(cp)) ? '' : ((asAtk?'輸出CP ':'減傷CP ')+cp.toFixed(1));
-        const cpTitle = asAtk
-          ? '輸出CP = (顯示DPS − 隱藏DPS) ÷ (金價/1000)，即每千金增加多少輸出DPS'
-          : '減傷CP = (隱藏DPS − 顯示DPS) ÷ (金價/1000)，即每千金減少多少來攻DPS';
-        const defSide = !asAtk;
-        d.innerHTML = it
-          ? `<img src="${it.img}" class="w-12 h-12 rounded object-cover" onerror="this.style.opacity=0.2">
-             <div class="min-w-0 flex-1"><div class="text-xs text-white truncate">${it.name}${hidden?'（已隱藏）':''}</div>
-             <div class="text-[10px] text-gray-500">#${i+1} 金${it.price||0}${it.blockAmt?(' 格擋 '+(it.blockChance*100)+'%/'+it.blockAmt):''}</div>
-             ${cpTxt?`<div class="text-[10px] font-mono-num ${defSide?'text-sky-300':(cp>=0?'text-amber-300':'text-sky-300')}" title="${cpTitle}">${cpTxt.trim()}</div>`:''}</div>
-             <div class="flex flex-col gap-0.5" onclick="event.stopPropagation()">
-               <button class="text-[10px] ${hidden?'text-sky-300':'text-gray-400'} border border-gray-700 rounded px-1" onclick="toggleHideSlot('${side}',${i})">${hidden?'顯示':'隱藏'}</button>
-               <button class="text-[10px] text-amber-300" onclick="swapSlot('${side}',${i},-1)">▲</button>
-               <button class="text-[10px] text-amber-300" onclick="swapSlot('${side}',${i},1)">▼</button>
-             </div>`
-          : `<div class="w-12 h-12 rounded bg-black/30 border border-dashed border-gray-700"></div>
-             <div class="text-xs text-gray-500">空欄 #${i+1}（點擊選擇）</div>`;
-        wrap.appendChild(d);
+        const handle = card.querySelector('.slot-drag');
+        if (handle) {
+          handle.onpointerdown = (ev) => startSlotDrag(ev, side, i);
+          handle.onkeydown = (ev) => {
+            const dir = {ArrowUp:-1, ArrowLeft:-1, ArrowDown:1, ArrowRight:1}[ev.key];
+            if (!dir) return;
+            ev.preventDefault();
+            const to = i + dir;
+            if (to<0 || to>5) return;
+            moveSlot(side, i, to);
+            const next = wrap.querySelector('[data-slot="'+to+'"] .slot-drag');
+            if (next) next.focus();
+          };
+        }
+        wrap.appendChild(card);
       });
+    }
+
+    let slotDrag = null;
+    function startSlotDrag(ev, side, from){
+      if (ev.button > 0 || slotDrag) return;
+      ev.preventDefault();
+      const handle = ev.currentTarget;
+      const card = handle.closest('.slot-card');
+      const rect = card.getBoundingClientRect();
+      const ghost = card.cloneNode(true);
+      ghost.classList.add('slot-ghost');
+      ghost.style.width = rect.width + 'px';
+      document.body.appendChild(ghost);
+      card.classList.add('is-dragging');
+      document.body.classList.add('slot-dragging');
+      slotDrag = {side, from, to: from, handle, card, ghost, dx: ev.clientX-rect.left, dy: ev.clientY-rect.top, x: ev.clientX, y: ev.clientY};
+      handle.setPointerCapture(ev.pointerId);
+      handle.onpointermove = (e) => { slotDrag.x = e.clientX; slotDrag.y = e.clientY; paintSlotDrag(); };
+      handle.onpointerup = () => endSlotDrag(true);
+      handle.onpointercancel = () => endSlotDrag(false);
+      slotDrag.timer = setInterval(() => {
+        const edgeTop = 140, edgeBottom = 70;
+        let dy = 0;
+        if (slotDrag.y < edgeTop) dy = -Math.ceil((edgeTop - slotDrag.y) / 8);
+        else if (slotDrag.y > innerHeight - edgeBottom) dy = Math.ceil((slotDrag.y - innerHeight + edgeBottom) / 6);
+        if (dy) { scrollBy(0, dy); paintSlotDrag(); }
+      }, 16);
+      paintSlotDrag();
+    }
+    function paintSlotDrag(){
+      const d = slotDrag;
+      if (!d) return;
+      d.ghost.style.left = (d.x - d.dx) + 'px';
+      d.ghost.style.top = (d.y - d.dy) + 'px';
+      const wrap = $(d.side==='attacker'?'attacker-slots':'defender-slots');
+      const hit = document.elementFromPoint(d.x, d.y);
+      const target = hit && hit.closest('.slot-card');
+      d.to = (target && wrap.contains(target)) ? +target.dataset.slot : d.from;
+      wrap.querySelectorAll('.slot-card').forEach(c => c.classList.toggle('is-drop-target', +c.dataset.slot===d.to && d.to!==d.from));
+    }
+    function endSlotDrag(commit){
+      const d = slotDrag;
+      if (!d) return;
+      slotDrag = null;
+      clearInterval(d.timer);
+      d.ghost.remove();
+      d.card.classList.remove('is-dragging');
+      document.body.classList.remove('slot-dragging');
+      document.querySelectorAll('.slot-card.is-drop-target').forEach(c => c.classList.remove('is-drop-target'));
+      d.handle.onpointermove = d.handle.onpointerup = d.handle.onpointercancel = null;
+      if (commit && d.to!==d.from) moveSlot(d.side, d.from, d.to);
     }
 
     function heroStats(h, lvl, items, passiveLvl, extra){
@@ -944,6 +1017,9 @@
       if (!box) return;
       if (!h) { box.innerHTML = ''; return; }
       ensureSkillState(side, h);
+      const sameHero = box.dataset.heroId === state[side].heroId;
+      const expanded = new Set(sameHero ? Array.from(box.querySelectorAll('details[open]')).map(detail => detail.dataset.skillKey) : []);
+      box.dataset.heroId = state[side].heroId;
       box.innerHTML = filledSkills(h).map(sk => {
         const calc = dpsFx(sk.fx);
         const on = !!(state[side].skillOn||{})[sk.key];
@@ -952,15 +1028,16 @@
         let opts = '';
         for (let i=0;i<=mx;i++) opts += '<option value="'+i+'"'+(i===lv?' selected':'')+'>Lv.'+i+'</option>';
         const tog = calc
-          ? '<label class="flex items-center gap-1 shrink-0 text-[11px] '+(on?'text-emerald-300':'text-gray-500')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleSkillOn(\''+side+'\',\''+sk.key+'\',this.checked)" class="accent-emerald-500">計入</label>'
-            + '<select onchange="setSkillLvl(\''+side+'\',\''+sk.key+'\',this.value)" class="bg-[#13161d] border border-gray-700 rounded px-1 py-0.5 text-[11px] font-mono-num text-amber-200">'+opts+'</select>'
-          : '<span class="text-[10px] text-gray-600 shrink-0">不計入普攻</span>';
-        const fxline = calc ? '<div class="text-[10px] text-emerald-400/80 mt-0.5 font-mono-num">'+escHtml(fmtSkillFx(sk.fx))+'</div>' : '';
-        return '<div class="bg-[#191c24] border border-gray-800 rounded p-2"><div class="flex items-start gap-2">'
-          + '<span class="font-mono-num text-amber-300 text-xs w-4 shrink-0">'+sk.key+'</span>'
-          + '<div class="min-w-0 flex-1"><div class="text-xs text-white">'+escHtml(sk.name)+' <span class="text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+'</span></div>'
-          + '<div class="text-[10px] text-gray-400 mt-0.5 leading-snug">'+escHtml(sk.desc||'')+'</div>'+fxline+'</div>'
-          + '<div class="flex flex-col items-end gap-1">'+tog+'</div></div></div>';
+          ? '<label class="flex items-center gap-2 text-xs '+(on?'text-emerald-300':'text-gray-400')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleSkillOn(\''+side+'\',\''+sk.key+'\',this.checked)" class="accent-emerald-500">計入</label>'
+            + '<select aria-label="'+escHtml(sk.name)+'技能等級" onchange="setSkillLvl(\''+side+'\',\''+sk.key+'\',this.value)" class="bg-[#13161d] border border-gray-700 rounded px-2 py-1 text-xs font-mono-num text-amber-200">'+opts+'</select>'
+          : '<span class="text-xs text-gray-500">不計入普攻</span>';
+        const fxline = calc ? '<div class="text-xs text-emerald-400/80 mt-2 font-mono-num">'+escHtml(fmtSkillFx(sk.fx))+'</div>' : '';
+        return '<div class="bg-[#191c24] border border-gray-800 rounded-lg p-3"><div class="skill-heading">'
+          + '<span class="font-mono-num text-amber-300 text-sm font-bold">'+sk.key+'</span>'
+          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+'</div></div>'
+          + '<div class="skill-controls">'+tog+'</div></div>'
+          + '<details class="dps-fold mt-2" data-skill-key="'+sk.key+'"'+(expanded.has(sk.key)?' open':'')+'><summary>技能說明'+(calc?'與計算效果':'')+'</summary>'
+          + '<div class="skill-description text-gray-400 mt-2">'+escHtml(sk.desc||'無技能說明')+'</div>'+fxline+'</details></div>';
       }).join('');
     }
 
@@ -1097,7 +1174,7 @@
       const def = otherSide(atk);
       state[side].slots.forEach((id, i) => {
         const it = id ? ITEMS[id] : null;
-        if (!it || !(it.price>0)) { cps[i] = null; return; }
+        if (!it) { cps[i] = null; return; }
         let aOn, aOff, dOn, dOff;
         if (side===atk) {
           aOn  = itemsForced(atk, i, false);
@@ -1111,7 +1188,7 @@
         const dpsOn  = computeTotalDps(aOn,  dOn,  atk, def);
         const dpsOff = computeTotalDps(aOff, dOff, atk, def);
         const contrib = (side===atk) ? (dpsOn - dpsOff) : (dpsOff - dpsOn);
-        cps[i] = contrib / (it.price / 1000);
+        cps[i] = {dps: contrib, cp: contrib / (it.price / 1000)};
       });
       return cps;
     }
@@ -1202,6 +1279,7 @@
       renderSkillPanel('attacker', ah);
 
       const dummyOn = state.defender.heroId==='dummy';
+      if (dummyOn) state.focusSide = 'attacker';
       $('def-dummy-box').classList.toggle('hidden', !dummyOn);
       $('def-hero-passive-box').classList.toggle('hidden', dummyOn);
       $('def-lvl-container').classList.toggle('hidden', dummyOn);
@@ -1236,7 +1314,18 @@
       const viewingDef = state.focusSide==='defender' && dh;
       const atkName = viewingDef ? dh.name : ah.name;
       const defName = viewingDef ? ah.name : (dh ? dh.name : '木樁');
-      if ($('focus-caption')) $('focus-caption').textContent = atkName + ' 攻擊 ' + defName + '（點頭像切換）';
+      if ($('focus-caption')) $('focus-caption').textContent = atkName + ' 攻擊 ' + defName + '（點頭像切換攻擊方向）';
+      if (fa) fa.setAttribute('aria-pressed', !viewingDef);
+      if (fd) { fd.disabled = dummyOn; fd.setAttribute('aria-pressed', !!viewingDef); }
+      if ($('summary-direction')) $('summary-direction').textContent = atkName + ' → ' + defName;
+      if ($('summary-switch')) $('summary-switch').disabled = dummyOn;
+      ['attacker','defender'].forEach(side => {
+        const help = $(side==='attacker'?'atk-cp-help':'def-cp-help');
+        if (!help) return;
+        help.textContent = side===state.focusSide
+          ? 'DPS貢獻 = 顯示DPS − 隱藏DPS；輸出性價比 = DPS貢獻 ÷ (金價/1000)，即每千金增加的輸出'
+          : '減少來攻DPS = 隱藏DPS − 顯示DPS；減傷性價比 = 減少來攻DPS ÷ (金價/1000)，即每千金減少的來攻傷害';
+      });
 
       let C_ah=ah, C_items=aItems, C_bon=aBon, C_ast=ast, C_dst=dst, C_dItems=dItems, C_dBon=dBon, C_timing=state.attacker.timing, C_side='attacker';
       if (viewingDef) {
@@ -1327,6 +1416,10 @@
       }
       $('res-lifesteal-hps').textContent = hps.toFixed(1);
       $('res-ttk').textContent = '預計擊殺目標時間: ' + ttk.toFixed(2) + ' 秒';
+      const summaryValues = {total:dps.toFixed(1), physical:dpsP.toFixed(1), magic:dpsM.toFixed(1), hps:hps.toFixed(1), ttk:ttk.toFixed(2)};
+      Object.entries(summaryValues).forEach(([key, value]) => {
+        if ($('summary-'+key)) $('summary-'+key).textContent = value;
+      });
       if ($('dps-pipeline')) $('dps-pipeline').textContent =
         'DPS 怎麼從攻擊力、攻速、爆擊算出來\n'+
         '① 均攻 '+C_ast.avg.toFixed(1)+'（白字+主屬+綠字）\n'+

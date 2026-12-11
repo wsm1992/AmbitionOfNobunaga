@@ -51,7 +51,96 @@
     ::-webkit-scrollbar-track { background: #111318; }
     ::-webkit-scrollbar-thumb { background: #374151; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
-    .dps-card { min-height: 200px; }
+    .dps-card { min-height: 155px; }
+    html { scroll-padding-top: 130px; }
+    button, select, input { touch-action: manipulation; }
+    button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--gold-soft); outline-offset: 3px;
+    }
+    button:disabled { cursor: not-allowed; }
+    .live-summary { position: sticky; top: 0; z-index: 30; background: rgba(15,18,24,.96); border-bottom: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(14px); }
+    .summary-layout { display: flex; align-items: center; gap: 20px; padding: 12px 16px; }
+    .summary-direction { flex: 1; min-width: 0; }
+    .summary-metrics { display: flex; align-items: center; gap: 20px; }
+    .summary-metric { white-space: nowrap; }
+    .summary-label { display: block; font-size: 11px; color: #9ca3af; }
+    .summary-value { font-size: 17px; font-weight: 700; }
+    .summary-primary .summary-value { font-size: 25px; color: var(--gold-soft); }
+    .summary-nav { display: flex; gap: 6px; }
+    .summary-nav a, .summary-switch { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border: 1px solid #374151; border-radius: 8px; font-size: 12px; color: #d1d5db; background: #1a1e27; }
+    .summary-nav a:hover, .summary-switch:hover:not(:disabled) { border-color: var(--gold-primary); color: var(--gold-soft); }
+    .summary-switch:disabled { opacity: .4; }
+    .loadout-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+    .loadout-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .loadout-heading button { min-height: 36px; }
+    .slot-card { min-width: 0; overflow: hidden; border-radius: 10px; }
+    .slot-card.is-hidden { border-style: dashed; }
+    .slot-main { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 88px; padding: 12px; text-align: left; }
+    .slot-main:hover { background: rgba(212,175,55,.06); }
+    .slot-main img, .slot-placeholder { width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; }
+    .slot-muted { opacity: .5; }
+    .slot-info { flex: 1; min-width: 0; }
+    .slot-name { font-size: 13px; color: #f3f4f6; overflow-wrap: anywhere; }
+    .slot-meta { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+    .slot-cp { font-size: 11px; margin-top: 3px; }
+    .slot-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 6px; font-size: 11px; margin-top: 3px; }
+    .slot-value > span { color: #9ca3af; }
+    .slot-value b { font-weight: 700; white-space: nowrap; }
+    .slot-value small { font-size: 10px; font-weight: 500; color: #9ca3af; margin-left: 2px; }
+    .slot-drag { cursor: grab; touch-action: none; user-select: none; }
+    .slot-dragging, .slot-dragging * { cursor: grabbing !important; user-select: none; }
+    .slot-card.is-dragging { opacity: .35; }
+    .slot-card.is-drop-target { border-color: var(--gold-soft); box-shadow: 0 0 0 2px rgba(243,217,139,.55); }
+    .slot-ghost { position: fixed; z-index: 60; pointer-events: none; opacity: .92; transform: rotate(1.5deg); box-shadow: 0 12px 32px rgba(0,0,0,.6); }
+    .slot-actions { display: flex; border-top: 1px solid #374151; background: rgba(0,0,0,.15); }
+    .slot-action { min-height: 44px; min-width: 44px; padding: 6px 8px; font-size: 12px; color: var(--gold-soft); }
+    .slot-action:first-child { flex: 1; text-align: left; padding-left: 12px; }
+    .slot-action + .slot-action { border-left: 1px solid #374151; }
+    .slot-action:hover:not(:disabled) { background: rgba(212,175,55,.1); }
+    .slot-action:disabled { opacity: .25; }
+    .skill-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .skill-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    .skill-controls label, .skill-controls select { min-height: 36px; }
+    .skill-controls input { width: 16px; height: 16px; }
+    .skill-description { font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+    #item-inspect, #modal-item-inspect { overflow-wrap: anywhere; }
+    #item-modal > div, #hero-modal > div { max-height: 92dvh; }
+    #item-modal > div > div:not(#modal-item-list), #hero-modal > div > div:not(#hero-modal-list) { flex-shrink: 0; }
+    #modal-item-inspect { max-height: 150px; overflow-y: auto; }
+    #modal-item-list, #hero-modal-list { min-height: 0; }
+    #item-search, #hero-search { min-width: 0; min-height: 40px; }
+    @media (max-width: 1023px) {
+      .summary-layout { flex-wrap: wrap; gap: 8px 16px; }
+      .summary-direction { flex-basis: calc(100% - 100px); }
+      .summary-metrics { flex: 1; gap: 18px; }
+      .summary-nav { margin-left: auto; }
+      .summary-secondary { display: none; }
+    }
+    @media (max-width: 639px) {
+      .summary-layout { padding: 8px 16px; }
+      .summary-value { font-size: 14px; }
+      .summary-primary .summary-value { font-size: 21px; }
+      .summary-metrics { gap: 14px; }
+      .summary-nav a { padding: 4px 8px; }
+      .summary-nav .summary-results-link { display: none; }
+      .dps-card { min-height: 125px; padding: 12px; }
+      .dps-card:first-child { grid-column: 1 / -1; }
+      .dps-card > div:first-child { flex-wrap: wrap; gap: 4px; }
+      #item-modal, #hero-modal { padding: 8px; }
+      #item-modal > div > div:first-child, #hero-modal > div > div:first-child { flex-wrap: wrap; gap: 8px; }
+      #item-modal > div > div:first-child > div, #hero-modal h3 { flex: 1; }
+      #item-search, #hero-search { order: 3; flex-basis: 100%; max-width: none; }
+      #item-modal > div > div:first-child > button, #hero-modal > div > div:first-child > button { width: 40px; height: 40px; }
+      #modal-item-inspect { max-height: 110px; }
+      #item-filter-chips { flex-basis: 100%; max-height: 88px; overflow-y: auto; }
+      #item-modal .gold-dual + div button { min-height: 32px; }
+      #item-modal label { padding-bottom: 0; }
+    }
+    @media (max-width: 419px) {
+      .loadout-grid { grid-template-columns: minmax(0,1fr); }
+      .summary-nav a { min-height: 36px; font-size: 11px; }
+      .summary-metrics { gap: 10px; }
+    }
     .dps-frac { display: inline-flex; flex-direction: column; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9ca3af; line-height: 1.2; }
     .dps-frac .num { border-bottom: 1px solid #6b7280; padding: 0 8px 2px; }
     .dps-frac .den { padding: 2px 8px 0; }
@@ -94,7 +183,7 @@
 <body class="min-h-screen pb-12">
 
   <!-- Top Header -->
-  <header class="border-b border-amber-500/25 bg-[#12151c]/90 backdrop-blur-md sticky top-0 z-30">
+  <header class="border-b border-amber-500/25 bg-[#12151c]/90">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500/20 to-red-900/40 border border-amber-400/50 flex items-center justify-center text-amber-300 font-serif-tc font-black text-xl shadow-inner">
@@ -128,17 +217,39 @@
         </div>
       </div>
     </div>
-    <div class="border-t border-amber-500/15 bg-[#0f1218]/95">
-      <div id="item-inspect" class="max-w-7xl mx-auto px-4 py-2 min-h-[3.25rem]">
-        <p class="text-[11px] text-gray-500">點裝備欄或清單，睇完整說明</p>
-      </div>
-    </div>
   </header>
 
+  <section class="live-summary" aria-label="即時輸出摘要">
+    <div class="summary-layout max-w-7xl mx-auto">
+      <div class="summary-direction">
+        <span class="summary-label">目前攻擊方向</span>
+        <div id="summary-direction" class="text-sm text-white font-semibold truncate">—</div>
+      </div>
+      <button type="button" id="summary-switch" class="summary-switch" onclick="setFocusSide(otherSide(state.focusSide))" aria-label="切換攻擊方向">⇄ 切換</button>
+      <div class="summary-metrics">
+        <div class="summary-metric summary-primary"><span class="summary-label">總 DPS</span><span id="summary-total" class="summary-value font-mono-num">0.0</span></div>
+        <div class="summary-metric summary-secondary"><span class="summary-label">物理／魔法</span><span class="summary-value font-mono-num"><span id="summary-physical">0.0</span>／<span id="summary-magic">0.0</span></span></div>
+        <div class="summary-metric summary-secondary"><span class="summary-label">吸血 HPS</span><span id="summary-hps" class="summary-value font-mono-num text-red-300">0.0</span></div>
+        <div class="summary-metric"><span class="summary-label">預估擊殺</span><span class="summary-value font-mono-num"><span id="summary-ttk">—</span><span class="text-xs text-gray-400"> 秒</span></span></div>
+      </div>
+      <nav class="summary-nav" aria-label="跳至設定與結果">
+        <a class="summary-results-link" href="#combat-results">結果</a>
+        <a href="#attacker-setup">左方配裝</a>
+        <a href="#defender-setup">右方配裝</a>
+      </nav>
+    </div>
+  </section>
+
   <main class="max-w-7xl mx-auto px-4 pt-5 space-y-6">
+    <details class="dps-fold bg-[#12151c] border border-gray-800 rounded-lg p-3">
+      <summary>最近選擇的裝備說明</summary>
+      <div id="item-inspect" class="pt-3">
+        <p class="text-xs text-gray-400">點裝備欄選擇或更換裝備；清單中單擊即可裝備。</p>
+      </div>
+    </details>
 
     <!-- HERO HEADLINE METRICS (TOP RESULTS BAR) -->
-    <section class="wc3-border bg-[#151821] rounded-xl p-4 sm:p-5">
+    <section id="combat-results" class="wc3-border bg-[#151821] rounded-xl p-4 sm:p-5">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 mb-4 border-b border-gray-800">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
@@ -167,7 +278,8 @@
 
       <div id="engine-diagnostics-panel" class="mb-4 space-y-2"></div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <p class="text-xs text-gray-500 mb-3">普攻期望值比較，非完整技能連招或雙方對戰模擬。調整配裝後，上方摘要即時同步。</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="dps-card bg-gradient-to-br from-amber-950/40 via-[#1a1e27] to-[#14171f] border border-amber-500/40 rounded-xl p-4 relative">
           <div class="text-xs font-medium text-amber-300/90 flex items-center justify-between">
             <span>總有效 DPS（物理＋魔法）</span>
@@ -261,16 +373,16 @@
 
 
     <!-- TWO-COLUMN COMBATANTS SETUP -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <section class="wc3-border bg-[#161920] rounded-xl p-4 sm:p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      <section id="attacker-setup" class="wc3-border bg-[#161920] rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="loadout-heading border-b border-gray-800 pb-3">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-red-600/20 border border-red-500/40 text-red-300 text-xs font-bold">左方</span>
               <h2 class="font-serif-tc text-lg font-bold text-white">英雄與裝備</h2>
             </div>
             <div class="flex items-center gap-1.5">
               <button onclick="applyAttackerPreset()" class="text-[11px] px-2 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">雙長船虎徹流</button>
-              <button onclick="applyNamedSixPreset()" class="text-[11px] px-2 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">神息長船菊一蜻蛉正宗虎徹</button>
+              <button onclick="applyNamedSixPreset()" title="同時套用至左右雙方：神息、長船、菊一、蜻蛉、正宗、虎徹" class="text-[11px] px-2 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">雙方名刀六件</button>
               <button onclick="clearInventory('attacker')" class="text-[11px] px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition">清空</button>
             </div>
           </div>
@@ -308,10 +420,10 @@
                 <button type="button" id="atk-undo" onclick="undoLoadout('attacker')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="取消上一步裝備變更">取消</button>
                 <button type="button" id="atk-redo" onclick="redoLoadout('attacker')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="重做已取消的裝備變更">重做</button>
               </span>
-              <span class="text-[11px] text-amber-300/80">輸出CP = (顯示−隱藏 DPS) ÷ (金價/1000)</span>
-              <span class="text-[11px] text-amber-300/80">可點 ▲/▼ 調換獲得順序測試相沖</span>
             </div>
-            <div id="attacker-slots" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            <p id="atk-cp-help" class="text-xs text-amber-300/80 mb-1">—</p>
+            <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
+            <div id="attacker-slots" class="loadout-grid"></div>
           </div>
           <div class="bg-[#12141a] border border-gray-800 rounded-lg p-3.5 space-y-2.5">
             <div class="text-xs font-bold text-amber-300/90 tracking-wider flex items-center justify-between">
@@ -372,7 +484,10 @@
               <span>智慧: <strong id="atk-int" class="text-sky-300">0</strong><span class="text-amber-300" id="atk-int-skill"></span> <span class="text-emerald-400" id="atk-int-green">+0</span></span>
               <span>BAT: <strong id="atk-bat" class="text-gray-200">1.80s</strong></span>
             </div>
-            <div id="atk-panel-formula" class="text-[10px] text-gray-400 mt-2 leading-relaxed whitespace-pre-wrap"></div>
+            <details class="dps-fold border-t border-gray-800 pt-2">
+              <summary>屬性與面板計算明細</summary>
+              <div id="atk-panel-formula" class="text-xs text-gray-400 mt-2 leading-relaxed whitespace-pre-wrap"></div>
+            </details>
           </div>
           <div class="bg-[#1c2029] border border-gray-800 rounded-lg p-3 space-y-2">
             <div class="text-[11px] text-gray-400">D／W／E／R／T 五欄皆顯示；有普攻計算的技能可獨立開關。</div>
@@ -387,8 +502,8 @@
           </div>
       </section>
 
-      <section class="wc3-border bg-[#161920] rounded-xl p-4 sm:p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+      <section id="defender-setup" class="wc3-border bg-[#161920] rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="loadout-heading border-b border-gray-800 pb-3">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-bold">右方</span>
               <h2 class="font-serif-tc text-lg font-bold text-white">英雄與裝備</h2>
@@ -424,16 +539,17 @@
             </div>
           </div>
           <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold text-gray-300">裝備欄（6格）</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold text-gray-300">裝備欄（格 #1 → #6 代表取得先後順序）</span>
               <span class="flex items-center gap-1.5">
                 <span id="def-gold-total" class="text-[11px] font-mono-num text-sky-200" title="只計未隱藏裝備">總金 0</span>
                 <button type="button" id="def-undo" onclick="undoLoadout('defender')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="取消上一步裝備變更">取消</button>
                 <button type="button" id="def-redo" onclick="redoLoadout('defender')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="重做已取消的裝備變更">重做</button>
               </span>
-              <span class="text-[11px] text-sky-300/80">減傷CP = (隱藏−顯示 DPS) ÷ (金價/1000)</span>
             </div>
-            <div id="defender-slots" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            <p id="def-cp-help" class="text-xs text-sky-300/80 mb-1">—</p>
+            <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
+            <div id="defender-slots" class="loadout-grid"></div>
           </div>
           <div class="bg-[#12141a] border border-gray-800 rounded-lg p-3.5 space-y-2.5">
             <div class="text-xs font-bold text-sky-300/90 tracking-wider flex items-center justify-between">
@@ -494,7 +610,10 @@
               <span>智慧: <strong id="def-int" class="text-sky-300">0</strong><span class="text-amber-300" id="def-int-skill"></span> <span class="text-emerald-400" id="def-int-green">+0</span></span>
               <span>BAT: <strong id="def-bat" class="text-gray-200">1.80s</strong></span>
             </div>
-            <div id="def-panel-formula" class="text-[10px] text-gray-400 mt-2 leading-relaxed whitespace-pre-wrap"></div>
+            <details class="dps-fold border-t border-gray-800 pt-2">
+              <summary>屬性與面板計算明細</summary>
+              <div id="def-panel-formula" class="text-xs text-gray-400 mt-2 leading-relaxed whitespace-pre-wrap"></div>
+            </details>
           </div>
           <div id="def-hero-passive-box" class="bg-[#1c2029] border border-gray-800 rounded-lg p-3 space-y-1.5">
             <div class="text-[11px] text-gray-400">D／W／E／R／T；有普攻計算的技能可獨立開關</div>
@@ -532,7 +651,10 @@
             </tr></thead>
             <tbody id="crit-breakdown-body" class="divide-y divide-gray-800/60 font-mono-num"></tbody>
           </table>
-          <div id="crit-formula" class="text-[10px] text-gray-400 mt-3 leading-relaxed whitespace-pre-wrap min-h-[4.5rem]"></div>
+          <details class="dps-fold mt-3">
+            <summary>機率分佈與相沖計算明細</summary>
+            <div id="crit-formula" class="text-xs text-gray-400 mt-3 leading-relaxed whitespace-pre-wrap"></div>
+          </details>
         </div>
         <div class="bg-[#111319] border border-gray-800 rounded-lg p-3.5 text-xs space-y-2 text-gray-300">
           <div class="font-bold text-amber-300 mb-1">11.2B 底層引擎規則檢核摘要</div>
@@ -551,13 +673,13 @@
       <div class="px-4 py-3 bg-[#1d222e] border-b border-amber-500/30 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h3 class="font-serif-tc text-base font-bold text-amber-300">選擇裝備 — <span id="modal-target-label">攻擊方 欄位 1</span></h3>
-          <p class="text-[11px] text-gray-400">數值與圖片取自《信長之野望 11.2B》資料站（村正無減防）</p>
+          <p class="text-xs text-gray-400">滑鼠停留預覽，單擊即可裝備；手機直接點選，裝備後可展開頁面裝備說明。</p>
         </div>
         <input id="item-search" type="search" placeholder="搜尋名稱／價錢／商店…" class="flex-1 max-w-xs bg-[#13161d] border border-gray-700 rounded px-2 py-1 text-sm text-white" oninput="renderItemModal()">
         <button onclick="closeItemModal()" class="w-8 h-8 rounded-lg bg-gray-800 hover:bg-red-900/60 text-gray-300">✕</button>
       </div>
       <div id="modal-item-inspect" class="px-4 py-2 border-b border-amber-500/20 bg-[#10141c] min-h-[3.25rem]">
-        <p class="text-[11px] text-gray-500">點清單預覽說明；再點即裝備</p>
+        <p class="text-xs text-gray-400">滑鼠移到清單可預覽完整說明。</p>
       </div>
       <div class="px-4 py-2 border-b border-gray-800 bg-[#13161d] text-[11px] text-gray-300">
         <div class="flex flex-col sm:flex-row sm:items-end gap-3">
@@ -586,8 +708,8 @@
               <option value="default">預設</option>
               <option value="price-asc">價錢低→高</option>
               <option value="price-desc">價錢高→低</option>
-              <option value="cp-desc">CP 高→低</option>
-              <option value="cp-asc">CP 低→高</option>
+              <option value="cp-desc">性價比 高→低</option>
+              <option value="cp-asc">性價比 低→高</option>
             </select>
           </label>
         </div>
