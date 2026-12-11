@@ -109,6 +109,7 @@
     #modal-item-inspect { max-height: 150px; overflow-y: auto; }
     #modal-item-list, #hero-modal-list { min-height: 0; }
     #item-search, #hero-search { min-width: 0; min-height: 40px; }
+    #item-sort button { min-height: 36px; }
     @media (max-width: 1023px) {
       .summary-layout { flex-wrap: wrap; gap: 8px 16px; }
       .summary-direction { flex-basis: calc(100% - 100px); }
@@ -702,16 +703,13 @@
               <button type="button" onclick="setItemGoldRange(9000, ITEM_GOLD_CAP)" class="hover:text-amber-300">≥9k</button>
             </div>
           </div>
-          <label class="flex items-center gap-1.5 shrink-0 pb-4 sm:pb-5">
-            <span class="text-gray-400">排序</span>
-            <select id="item-sort" onchange="renderItemModal()" class="bg-[#1a1e27] border border-gray-700 rounded px-2 py-1 text-amber-200">
-              <option value="default">預設</option>
-              <option value="price-asc">價錢低→高</option>
-              <option value="price-desc">價錢高→低</option>
-              <option value="cp-desc">性價比 高→低</option>
-              <option value="cp-asc">性價比 低→高</option>
-            </select>
-          </label>
+        </div>
+        <div id="item-sort" role="group" aria-label="裝備排序" class="flex flex-wrap items-center gap-1.5 mt-3">
+          <span class="text-gray-400">排序</span>
+          <button type="button" data-item-sort="price" onclick="setItemSort('price')" class="item-sort-btn" aria-pressed="true">價錢</button>
+          <button type="button" data-item-sort="cp" onclick="setItemSort('cp')" class="item-sort-btn" aria-pressed="false">性價比</button>
+          <button type="button" data-item-sort="dps" onclick="setItemSort('dps')" class="item-sort-btn" aria-pressed="false">DPS貢獻</button>
+          <button type="button" id="item-sort-direction" onclick="toggleItemSortDirection()" class="px-3 py-1 rounded text-xs font-medium bg-gray-800 text-amber-200 border border-gray-700" aria-pressed="false" title="順序：低→高；點擊切換為逆序">↑ 順序</button>
         </div>
       </div>
       <div class="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 border-b border-gray-800 bg-[#13161d]">
