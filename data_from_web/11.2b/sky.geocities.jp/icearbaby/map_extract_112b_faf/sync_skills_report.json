@@ -1,0 +1,289 @@
+{
+  "heroesChanged": 0,
+  "htmlChanged": [],
+  "htmlMiss": [],
+  "htmlMissN": 0,
+  "unmatched": [],
+  "unmatchedN": 0,
+  "fxUpdated": 9,
+  "fxLeftoverN": 9,
+  "fxLeftover": [
+    {
+      "id": "zhitian_daoji",
+      "key": "trueHitDmg",
+      "name": "蠍毒箭",
+      "old": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "action": "notInDesc"
+    },
+    {
+      "id": "zhitian_daoji",
+      "key": "targetIasReduction",
+      "name": "蠍毒箭",
+      "old": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "action": "notInDesc"
+    },
+    {
+      "id": "zhitian_daosan",
+      "key": "hp",
+      "name": "老奸巨猾",
+      "old": [
+        100,
+        200,
+        300,
+        400
+      ],
+      "action": "dropNoHint"
+    },
+    {
+      "id": "zhitian_shenyuan",
+      "key": "armor",
+      "name": "力量強化",
+      "old": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "action": "dropNoHint"
+    },
+    {
+      "id": "zhitian_xianshi",
+      "key": "onHitDmg",
+      "name": "反擊",
+      "old": [
+        100,
+        150,
+        200,
+        300
+      ],
+      "action": "notInDesc"
+    },
+    {
+      "id": "lianhe_jinchuan",
+      "key": "str",
+      "name": "多重箭",
+      "old": [
+        10,
+        20
+      ],
+      "action": "dropNoHint"
+    },
+    {
+      "id": "lianhe_xingang",
+      "key": "critMult",
+      "name": "新陰流",
+      "old": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "action": "notInDesc"
+    },
+    {
+      "id": "lianhe_zahe",
+      "key": "attackBasePct",
+      "name": "三段",
+      "old": [
+        2,
+        2
+      ],
+      "action": "notInDesc"
+    },
+    {
+      "id": "zhongli_xiangzong",
+      "key": "orbDmg",
+      "name": "昇龍亂舞",
+      "old": [
+        160,
+        235
+      ],
+      "action": "notInDesc"
+    }
+  ],
+  "fxSample": [
+    {
+      "id": "zhitian_chaitian",
+      "key": "W",
+      "name": "鬼柴田",
+      "fx": {
+        "bonusDmg": [
+          [
+            30,
+            45,
+            60,
+            90
+          ],
+          [
+            30,
+            45,
+            60,
+            75
+          ]
+        ]
+      }
+    },
+    {
+      "id": "zhitian_danyu",
+      "key": "R",
+      "name": "火海術",
+      "fx": {
+        "indepMagicPerSec": [
+          [
+            35,
+            70,
+            105,
+            175
+          ],
+          [
+            35,
+            40,
+            45,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "zhitian_daosan",
+      "key": "R",
+      "name": "老奸巨猾",
+      "fx": {
+        "hp": [
+          [
+            100,
+            200,
+            300,
+            400
+          ],
+          null
+        ]
+      }
+    },
+    {
+      "id": "zhitian_shenyuan",
+      "key": "R",
+      "name": "力量強化",
+      "fx": {
+        "armor": [
+          [
+            3,
+            6,
+            9,
+            12
+          ],
+          null
+        ]
+      }
+    },
+    {
+      "id": "lianhe_jinchuan",
+      "key": "T",
+      "name": "多重箭",
+      "fx": {
+        "str": [
+          [
+            10,
+            20
+          ],
+          null
+        ]
+      }
+    },
+    {
+      "id": "lianhe_juji",
+      "key": "R",
+      "name": "忍法‧分身術",
+      "fx": {
+        "cloneAtk": [
+          [
+            0.4,
+            0.5,
+            0.6,
+            0.7
+          ],
+          [
+            0.3,
+            0.4,
+            0.5,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lianhe_shanxian",
+      "key": "R",
+      "name": "槍術",
+      "fx": {
+        "bonusDmg": [
+          [
+            10,
+            20,
+            30,
+            40
+          ],
+          [
+            5,
+            10,
+            15,
+            20
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lianhe_wangyue",
+      "key": "R",
+      "name": "忍法‧迅雷",
+      "fx": {
+        "ias": [
+          [
+            20,
+            40,
+            60,
+            80
+          ],
+          [
+            10,
+            10,
+            10,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lianhe_zhentian",
+      "key": "W",
+      "name": "真田勇士",
+      "fx": {
+        "bonusDmg": [
+          [
+            40,
+            60,
+            80,
+            120
+          ],
+          [
+            40,
+            50,
+            60,
+            70
+          ]
+        ]
+      }
+    }
+  ],
+  "applied": true
+}

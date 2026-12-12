@@ -47,7 +47,8 @@
     "critChance": 0,
     "critMult": 0,
     "bashChance": 0,
-    "bashDmg": 0
+    "bashDmg": 0,
+    "mp": 400
   },
   "wushi": {
     "id": "wushi",
@@ -653,7 +654,8 @@
     "critChance": 0,
     "critMult": 0,
     "bashChance": 0,
-    "bashDmg": 0
+    "bashDmg": 0,
+    "mp": 500
   },
   "taidao": {
     "id": "taidao",
@@ -1242,7 +1244,8 @@
     "critChance": 0,
     "critMult": 0,
     "bashChance": 0,
-    "bashDmg": 0
+    "bashDmg": 0,
+    "mp": 200
   },
   "chanwan": {
     "id": "chanwan",
@@ -1819,7 +1822,8 @@
     "critChance": 0,
     "critMult": 0,
     "bashChance": 0,
-    "bashDmg": 0
+    "bashDmg": 0,
+    "mp": 200
   },
   "pofeng": {
     "id": "pofeng",
@@ -1994,7 +1998,8 @@
     "critChance": 0,
     "critMult": 0,
     "bashChance": 0,
-    "bashDmg": 0
+    "bashDmg": 0,
+    "mp": 400
   },
   "rouruan_2": {
     "id": "rouruan_2",
@@ -2428,7 +2433,8 @@
     "critChance": 0,
     "critMult": 0,
     "bashChance": 0,
-    "bashDmg": 0
+    "bashDmg": 0,
+    "mp": 480
   },
   "shizi": {
     "id": "shizi",

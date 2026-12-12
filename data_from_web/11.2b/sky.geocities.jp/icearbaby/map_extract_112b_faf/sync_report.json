@@ -1,8 +1,8 @@
 {
   "faf_items": 156,
   "calc_items": 142,
-  "updated": 0,
-  "same": 136,
+  "updated": 2,
+  "same": 134,
   "unmatched": [
     {
       "id": "xiaren",
@@ -35,7 +35,34 @@
       "status": "unmatched"
     }
   ],
-  "updated_rows": [],
+  "updated_rows": [
+    {
+      "id": "fali",
+      "name": "法力鋼(A)",
+      "faf": "法力鋼",
+      "fafId": "I01C",
+      "status": "updated",
+      "changes": {
+        "mp": [
+          null,
+          400
+        ]
+      }
+    },
+    {
+      "id": "xiecha",
+      "name": "脅差(C)",
+      "faf": "脅差",
+      "fafId": "I010",
+      "status": "updated",
+      "changes": {
+        "mp": [
+          null,
+          480
+        ]
+      }
+    }
+  ],
   "html_rows": [
     {
       "file": "fanghe.html",

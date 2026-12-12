@@ -30,6 +30,7 @@ ALIASES = {
     "抗魔法藥劑": "抗魔法葯劑",
     "療愈結界": "療癒結界",
     "購買馱馬": "馱馬",
+    "神行百里": "百里長靴",
 }
 STAT_KEYS = (
     "dmg", "str", "agi", "intel", "all", "armor", "hp", "ias",
@@ -156,7 +157,12 @@ def parse_stats(ubertip: str) -> dict:
     grab(r"(?:裝甲|防禦)\s*\+\s*(\d+)", "armor")
     grab(r"(?:生命|血量)\s*\+\s*(\d+)", "hp")
     grab(r"(?<!回)血\s*\+\s*(\d+)", "hp")
-    grab(r"法力\s*\+\s*(\d+)", "mp")
+    grab(r"法力(?:值|點數)?\s*[＋+]\s*(\d+)", "mp")
+    grab(r"魔力\s*[＋+]\s*(\d+)", "mp")
+    m = re.search(r"生命點數與法力點數各\s*(\d+)", t)
+    if m:
+        stats["hp"] = int(m.group(1))
+        stats["mp"] = int(m.group(1))
     grab(r"攻擊速度\s*\+\s*(\d+)\s*%", "ias")
     m = re.search(r"(?:吸取|吸血)\s*(\d+)\s*%", t)
     if m:
@@ -227,7 +233,7 @@ def apply_calc(items: dict, faf: list[dict]) -> list[dict]:
             changes["desc"] = True
         stats = parse_stats(f["ubertip"])
         for k, v in stats.items():
-            if k not in it:
+            if k not in STAT_KEYS:
                 continue
             old = it.get(k)
             if old != v:

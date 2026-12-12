@@ -387,7 +387,7 @@
           <div class="bg-[#1a1e27] p-3 rounded-lg border border-gray-800">
             <div class="text-amber-300 font-bold mb-1">2. 總有效 DPS</div>
             <div class="text-gray-400 space-y-1">
-              <div>• 均攻 = 白字中值 + 主屬每點+1 + 綠字</div>
+              <div>• 白字攻 = 骰均 + 白字主屬；綠字攻 = 裝備攻擊 + 綠字主屬</div>
               <div>• 期望單下 = 均攻 × 爆擊期望倍率 + 狂怒附加</div>
               <div>• 單下實傷 = 格擋後 × 命中 × (1−護甲減傷)</div>
               <div>• DPS = 單下實傷 × APS（+法球）</div>
@@ -399,7 +399,7 @@
               <div>• 總甲 A = 基礎甲 + 敏捷×0.3 + 裝備/技能</div>
               <div>• 物理減傷 = 0.06A / (1+0.06|A|)（負甲為增傷）</div>
               <div>• 閃避取最大值，命中 = 1 − min(95%, 閃避)</div>
-              <div>• HP = 基礎 + 力量×25；MP = 智力×15</div>
+              <div>• HP = 基礎 + 力量×25；MP = 智慧×12 + 裝備法力</div>
               <div>• 回血 = 力量×0.05／秒；回魔 = 智力×0.05／秒</div>
             </div>
           </div>
@@ -471,8 +471,9 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總攻擊力（白字＋綠字）</div>
-                <div class="font-mono-num font-bold text-white mt-0.5"><span id="atk-base-dmg">0</span> <span class="text-emerald-400" id="atk-bonus-dmg">+0</span></div>
+                <div class="font-mono-num font-bold mt-0.5"><span id="atk-base-dmg" class="text-red-300">0</span> <span class="text-emerald-400" id="atk-bonus-dmg">+0</span></div>
                 <div class="text-[10px] text-gray-500 font-mono-num">平均單下: <span id="atk-avg-dmg">0</span></div>
+                <div id="atk-dmg-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">攻擊速度 / 攻擊間隔</div>
@@ -486,13 +487,15 @@
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總護甲 / 物理減傷</div>
-                <div class="font-mono-num font-bold text-white mt-0.5"><span id="atk-total-armor">0.0</span> 甲</div>
+                <div class="font-mono-num font-bold mt-0.5"><span id="atk-armor" class="text-red-300">0.0</span><span class="text-amber-300" id="atk-armor-skill"></span> <span class="text-emerald-400" id="atk-armor-green">+0.0</span> 甲</div>
                 <div class="text-[10px] text-amber-300 font-mono-num">物理減傷: <span id="atk-phys-red">0.0</span>%</div>
+                <div id="atk-armor-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">物理閃避</div>
                 <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="atk-evasion">0.0</span>%</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">敏捷護甲: <span id="atk-agi-armor">+0.0</span></div>
+                <div id="atk-eva-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效魔法抗性</div>
@@ -502,24 +505,32 @@
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">生命值</div>
                 <div class="font-mono-num font-bold text-emerald-400 mt-0.5"><span id="atk-total-hp">0</span></div>
-                <div class="text-[10px] text-gray-500">基礎HP + 力量×25 + 裝備</div>
+                <div id="atk-hp-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">法力值</div>
                 <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="atk-total-mp">0</span></div>
-                <div class="text-[10px] text-gray-500">智力×15 + 裝備</div>
+                <div id="atk-mp-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">回血 / 回魔（每秒）</div>
                 <div class="font-mono-num font-bold text-white mt-0.5"><span id="atk-hpregen">0.00</span> / <span id="atk-mpregen">0.00</span></div>
-                <div class="text-[10px] text-gray-500">力×0.05　智×0.05</div>
+                <div id="atk-regen-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono-num text-gray-400 border-t border-gray-800/70">
-              <span>力量: <strong id="atk-str" class="text-red-300">0</strong><span class="text-amber-300" id="atk-str-skill"></span> <span class="text-emerald-400" id="atk-str-green">+0</span></span>
-              <span>敏捷: <strong id="atk-agi" class="text-emerald-300">0</strong><span class="text-amber-300" id="atk-agi-skill"></span> <span class="text-emerald-400" id="atk-agi-green">+0</span></span>
-              <span>智慧: <strong id="atk-int" class="text-sky-300">0</strong><span class="text-amber-300" id="atk-int-skill"></span> <span class="text-emerald-400" id="atk-int-green">+0</span></span>
-              <span>BAT: <strong id="atk-bat" class="text-gray-200">1.80s</strong></span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] font-mono-num text-gray-400 border-t border-gray-800/70">
+              <div>
+                <div>力量: <strong id="atk-str" class="text-red-300">0</strong> <span class="text-emerald-400" id="atk-str-green">+0</span></div>
+                <div id="atk-str-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
+              </div>
+              <div>
+                <div>敏捷: <strong id="atk-agi" class="text-red-300">0</strong> <span class="text-emerald-400" id="atk-agi-green">+0</span></div>
+                <div id="atk-agi-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
+              </div>
+              <div>
+                <div>智慧: <strong id="atk-int" class="text-red-300">0</strong> <span class="text-emerald-400" id="atk-int-green">+0</span>　BAT: <strong id="atk-bat" class="text-gray-200">1.80s</strong></div>
+                <div id="atk-int-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
+              </div>
             </div>
             <details class="dps-fold border-t border-gray-800 pt-2">
               <summary>屬性與面板計算明細</summary>
@@ -527,7 +538,7 @@
             </details>
           </div>
           <div class="bg-[#1c2029] border border-gray-800 rounded-lg p-3 space-y-2">
-            <div class="text-[11px] text-gray-400">W／E／R 0–4、T 0–2 用加減掣（預設滿級）。D／N 天生 1 級、唔食點。黃點 = 等級 − 已用技能點（上限 10），每點力敏智各 +2。</div>
+            <div class="text-[11px] text-gray-400">W／E／R 0–4、T 0–2 用加減掣（預設滿級）。D／N 天生 1 級、唔食點。黃點 = 等級 − 已用技能點（上限 9），每點力敏智各 +2。</div>
             <div id="atk-skill-panel" class="space-y-1.5"></div>
             <div id="hero-timing-box" class="pt-2 border-t border-gray-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span id="hero-timing-label" class="text-xs text-gray-300">被動技學習時機（測試基底順序）：</span>
@@ -597,8 +608,9 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總攻擊力（白字＋綠字）</div>
-                <div class="font-mono-num font-bold text-white mt-0.5"><span id="def-base-dmg">0</span> <span class="text-emerald-400" id="def-bonus-dmg">+0</span></div>
+                <div class="font-mono-num font-bold mt-0.5"><span id="def-base-dmg" class="text-red-300">0</span> <span class="text-emerald-400" id="def-bonus-dmg">+0</span></div>
                 <div class="text-[10px] text-gray-500 font-mono-num">平均單下: <span id="def-avg-dmg">0</span></div>
+                <div id="def-dmg-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">攻擊速度 / 攻擊間隔</div>
@@ -612,13 +624,15 @@
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總護甲 / 物理減傷</div>
-                <div class="font-mono-num font-bold text-white mt-0.5"><span id="def-total-armor">0.0</span> 甲</div>
+                <div class="font-mono-num font-bold mt-0.5"><span id="def-armor" class="text-red-300">0.0</span><span class="text-amber-300" id="def-armor-skill"></span> <span class="text-emerald-400" id="def-armor-green">+0.0</span> 甲</div>
                 <div class="text-[10px] text-amber-300 font-mono-num">物理減傷: <span id="def-phys-red">0.0</span>%</div>
+                <div id="def-armor-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">物理閃避</div>
                 <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="def-evasion">0.0</span>%</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">敏捷護甲: <span id="def-agi-armor">+0.0</span></div>
+                <div id="def-eva-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效魔法抗性</div>
@@ -628,24 +642,32 @@
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">生命值</div>
                 <div class="font-mono-num font-bold text-emerald-400 mt-0.5"><span id="def-total-hp">0</span></div>
-                <div class="text-[10px] text-gray-500">基礎HP + 力量×25 + 裝備</div>
+                <div id="def-hp-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">法力值</div>
                 <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="def-total-mp">0</span></div>
-                <div class="text-[10px] text-gray-500">智力×15 + 裝備</div>
+                <div id="def-mp-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">回血 / 回魔（每秒）</div>
                 <div class="font-mono-num font-bold text-white mt-0.5"><span id="def-hpregen">0.00</span> / <span id="def-mpregen">0.00</span></div>
-                <div class="text-[10px] text-gray-500">力×0.05　智×0.05</div>
+                <div id="def-regen-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono-num text-gray-400 border-t border-gray-800/70">
-              <span>力量: <strong id="def-str" class="text-red-300">0</strong><span class="text-amber-300" id="def-str-skill"></span> <span class="text-emerald-400" id="def-str-green">+0</span></span>
-              <span>敏捷: <strong id="def-agi" class="text-emerald-300">0</strong><span class="text-amber-300" id="def-agi-skill"></span> <span class="text-emerald-400" id="def-agi-green">+0</span></span>
-              <span>智慧: <strong id="def-int" class="text-sky-300">0</strong><span class="text-amber-300" id="def-int-skill"></span> <span class="text-emerald-400" id="def-int-green">+0</span></span>
-              <span>BAT: <strong id="def-bat" class="text-gray-200">1.80s</strong></span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] font-mono-num text-gray-400 border-t border-gray-800/70">
+              <div>
+                <div>力量: <strong id="def-str" class="text-red-300">0</strong> <span class="text-emerald-400" id="def-str-green">+0</span></div>
+                <div id="def-str-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
+              </div>
+              <div>
+                <div>敏捷: <strong id="def-agi" class="text-red-300">0</strong> <span class="text-emerald-400" id="def-agi-green">+0</span></div>
+                <div id="def-agi-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
+              </div>
+              <div>
+                <div>智慧: <strong id="def-int" class="text-red-300">0</strong> <span class="text-emerald-400" id="def-int-green">+0</span>　BAT: <strong id="def-bat" class="text-gray-200">1.80s</strong></div>
+                <div id="def-int-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
+              </div>
             </div>
             <details class="dps-fold border-t border-gray-800 pt-2">
               <summary>屬性與面板計算明細</summary>
@@ -653,7 +675,7 @@
             </details>
           </div>
           <div id="def-hero-passive-box" class="bg-[#1c2029] border border-gray-800 rounded-lg p-3 space-y-1.5">
-            <div class="text-[11px] text-gray-400">W／E／R 0–4、T 0–2 用加減掣（預設滿級）。D／N 天生 1 級、唔食點。黃點 = 等級 − 已用技能點（上限 10），每點力敏智各 +2。</div>
+            <div class="text-[11px] text-gray-400">W／E／R 0–4、T 0–2 用加減掣（預設滿級）。D／N 天生 1 級、唔食點。黃點 = 等級 − 已用技能點（上限 9），每點力敏智各 +2。</div>
             <div id="def-skill-panel" class="space-y-1.5"></div>
             <div class="pt-2 border-t border-gray-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span class="text-xs text-gray-300">被動技學習時機：</span>

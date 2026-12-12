@@ -1,0 +1,1292 @@
+{
+  "calc": 85,
+  "matched": 85,
+  "unmatched": [],
+  "jsChanged": 85,
+  "htmlChanged": [
+    {
+      "file": "zhitian/zhitian.html",
+      "title": "織田信長",
+      "hits": 4
+    }
+  ],
+  "htmlMiss": [],
+  "changes": [
+    {
+      "id": "zhitian_asong",
+      "name": "阿松",
+      "mapId": "Hjai",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 28
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 36
+        }
+      }
+    },
+    {
+      "id": "zhitian_benduo",
+      "name": "本多忠勝",
+      "mapId": "O00B",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_chaitian",
+      "name": "柴田勝家",
+      "mapId": "Otch",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_chengzheng",
+      "name": "佐佐成政",
+      "mapId": "H02M",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 53
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 69
+        }
+      }
+    },
+    {
+      "id": "zhitian_danyu",
+      "name": "丹羽長秀",
+      "mapId": "Ofar",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhitian_daoji",
+      "name": "稻姬",
+      "mapId": "O00A",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 47
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 59
+        }
+      }
+    },
+    {
+      "id": "zhitian_daosan",
+      "name": "齋藤道三",
+      "mapId": "O00Y",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhitian_daoye",
+      "name": "稻葉一鐵",
+      "mapId": "O01D",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 53
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 65
+        }
+      }
+    },
+    {
+      "id": "zhitian_daozuo",
+      "name": "島左近",
+      "mapId": "O016",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_dechuan",
+      "name": "德川家康",
+      "mapId": "O009",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_fengxu",
+      "name": "蜂須賀政勝",
+      "mapId": "O00H",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "zhitian_fubu",
+      "name": "服部半藏",
+      "mapId": "O00R",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 71
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 87
+        }
+      }
+    },
+    {
+      "id": "zhitian_heitian",
+      "name": "黑田官兵衛",
+      "mapId": "O01A",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 39
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 53
+        }
+      }
+    },
+    {
+      "id": "zhitian_jingyi",
+      "name": "井伊直政",
+      "mapId": "O00N",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_jiugui",
+      "name": "九鬼嘉隆",
+      "mapId": "O01F",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_jiujing",
+      "name": "酒井忠次",
+      "mapId": "O00M",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_lijia",
+      "name": "前田利家",
+      "mapId": "O003",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 62
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 80
+        }
+      }
+    },
+    {
+      "id": "zhitian_liusheng",
+      "name": "柳生宗嚴",
+      "mapId": "O012",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "zhitian_longchuan",
+      "name": "瀧川一益",
+      "mapId": "O006",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 67
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 83
+        }
+      }
+    },
+    {
+      "id": "zhitian_ningning",
+      "name": "寧寧",
+      "mapId": "O00D",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 66
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 80
+        }
+      }
+    },
+    {
+      "id": "zhitian_nongji",
+      "name": "濃姬",
+      "mapId": "O002",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 49
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 61
+        }
+      }
+    },
+    {
+      "id": "zhitian_pingshou",
+      "name": "平手政秀",
+      "mapId": "O00L",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhitian_ruilong",
+      "name": "瑞龍院日秀",
+      "mapId": "O01H",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhitian_senlan",
+      "name": "森蘭丸",
+      "mapId": "O00G",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 44
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 56
+        }
+      }
+    },
+    {
+      "id": "zhitian_shenyuan",
+      "name": "神原康政",
+      "mapId": "O00J",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_shichuan",
+      "name": "石川數正",
+      "mapId": "O00I",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhitian_shitian",
+      "name": "石田三成",
+      "mapId": "Udre",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 35
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 43
+        }
+      }
+    },
+    {
+      "id": "zhitian_xianshi",
+      "name": "仙石秀久",
+      "mapId": "O01I",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhitian_yuchai",
+      "name": "羽柴秀吉",
+      "mapId": "Oshd",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhitian_zhengxin",
+      "name": "本多正信",
+      "mapId": "Orkn",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 33
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 41
+        }
+      }
+    },
+    {
+      "id": "zhitian_zhitian",
+      "name": "織田信長",
+      "mapId": "Obla",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 61
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 79
+        }
+      }
+    },
+    {
+      "id": "zhitian_zhuzhong",
+      "name": "竹中半兵衛",
+      "mapId": "O00F",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 37
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 47
+        }
+      }
+    },
+    {
+      "id": "lianhe_baidi",
+      "name": "百地三太夫",
+      "mapId": "O00V",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 2
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 24
+        }
+      }
+    },
+    {
+      "id": "lianhe_benyuan",
+      "name": "本願寺顯如",
+      "mapId": "Hant",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "lianhe_changxing",
+      "name": "真田昌幸",
+      "mapId": "H01F",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "lianhe_cunshang",
+      "name": "村上義清",
+      "mapId": "Ucrl",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 77
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 95
+        }
+      }
+    },
+    {
+      "id": "lianhe_fengmo",
+      "name": "風魔小太郎",
+      "mapId": "H016",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 56
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 70
+        }
+      }
+    },
+    {
+      "id": "lianhe_guixiao",
+      "name": "鬼小島彌太郎",
+      "mapId": "Hart",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "lianhe_huyi",
+      "name": "湖衣姬",
+      "mapId": "H034",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 47
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 59
+        }
+      }
+    },
+    {
+      "id": "lianhe_jinchuan",
+      "name": "今川義元",
+      "mapId": "Ulic",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 42
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 56
+        }
+      }
+    },
+    {
+      "id": "lianhe_juji",
+      "name": "菊姬",
+      "mapId": "H014",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 71
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 87
+        }
+      }
+    },
+    {
+      "id": "lianhe_machang",
+      "name": "馬場信房",
+      "mapId": "O01G",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "lianhe_maoli",
+      "name": "毛利元就",
+      "mapId": "H00O",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "lianhe_piancang",
+      "name": "片倉小十郎",
+      "mapId": "H02X",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "lianhe_qianjing",
+      "name": "淺井長政",
+      "mapId": "H019",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "lianhe_sanhao",
+      "name": "三好長慶",
+      "mapId": "H01B",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "lianhe_shangshan",
+      "name": "上杉謙信",
+      "mapId": "Edem",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 61
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 79
+        }
+      }
+    },
+    {
+      "id": "lianhe_shanxian",
+      "name": "山縣昌景",
+      "mapId": "O01E",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "lianhe_shenglai",
+      "name": "武田勝賴",
+      "mapId": "Hmkg",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "lianhe_shiqi",
+      "name": "柿崎景家",
+      "mapId": "Hkal",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "lianhe_songyong",
+      "name": "松永久秀",
+      "mapId": "Hpb2",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "lianhe_taiyuan",
+      "name": "太原雪齋",
+      "mapId": "H03J",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 50
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 58
+        }
+      }
+    },
+    {
+      "id": "lianhe_wangyue",
+      "name": "望月千代女",
+      "mapId": "Hpal",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 71
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 87
+        }
+      }
+    },
+    {
+      "id": "lianhe_wuyin",
+      "name": "霧隱才藏",
+      "mapId": "O01B",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 65
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 81
+        }
+      }
+    },
+    {
+      "id": "lianhe_xingang",
+      "name": "上泉信綱",
+      "mapId": "H00N",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 83
+        }
+      }
+    },
+    {
+      "id": "lianhe_xinxuan",
+      "name": "武田信玄",
+      "mapId": "Hdgo",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "lianhe_yida",
+      "name": "伊達政宗",
+      "mapId": "H00X",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "lianhe_yuzuo",
+      "name": "宇佐美定滿",
+      "mapId": "H039",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 30
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 38
+        }
+      }
+    },
+    {
+      "id": "lianhe_zahe",
+      "name": "雜賀孫市",
+      "mapId": "H00S",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 47
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 63
+        }
+      }
+    },
+    {
+      "id": "lianhe_zhaoxin",
+      "name": "齋藤朝信",
+      "mapId": "Hlgr",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "lianhe_zhentian",
+      "name": "真田幸村",
+      "mapId": "E000",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 67
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 85
+        }
+      }
+    },
+    {
+      "id": "lianhe_zhijiang",
+      "name": "直江兼續",
+      "mapId": "U003",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 31
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 41
+        }
+      }
+    },
+    {
+      "id": "lianhe_zuishang",
+      "name": "最上義姬",
+      "mapId": "Nbbc",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 50
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 66
+        }
+      }
+    },
+    {
+      "id": "lianhe_zuli",
+      "name": "足利義昭",
+      "mapId": "H010",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhongli_aguo",
+      "name": "阿國",
+      "mapId": "H018",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhongli_ashi",
+      "name": "阿市",
+      "mapId": "H02F",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 50
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 58
+        }
+      }
+    },
+    {
+      "id": "zhongli_chacha",
+      "name": "茶茶",
+      "mapId": "H03B",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 70
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 86
+        }
+      }
+    },
+    {
+      "id": "zhongli_changzong",
+      "name": "長宗我部元親",
+      "mapId": "O01O",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhongli_cilang",
+      "name": "佐佐木小次郎",
+      "mapId": "O00S",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhongli_daojin",
+      "name": "島津義弘",
+      "mapId": "O000",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhongli_daoxue",
+      "name": "立花道雪",
+      "mapId": "Othr",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhongli_dayou",
+      "name": "大友宗麟",
+      "mapId": "O01C",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhongli_gongben",
+      "name": "宮本武藏",
+      "mapId": "O00P",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 77
+        }
+      }
+    },
+    {
+      "id": "zhongli_guangxiu",
+      "name": "明智光秀",
+      "mapId": "Udea",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 111
+        }
+      }
+    },
+    {
+      "id": "zhongli_guoxin",
+      "name": "果心居士",
+      "mapId": "H036",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 32
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 40
+        }
+      }
+    },
+    {
+      "id": "zhongli_jiateng",
+      "name": "加藤段藏",
+      "mapId": "O01T",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 67
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 85
+        }
+      }
+    },
+    {
+      "id": "zhongli_qianqia",
+      "name": "立花闇千代",
+      "mapId": "O019",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "zhongli_qingci",
+      "name": "前田慶次",
+      "mapId": "Opgh",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhongli_songji",
+      "name": "松姬",
+      "mapId": "O01N",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 47
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 59
+        }
+      }
+    },
+    {
+      "id": "zhongli_weimen",
+      "name": "石川五右衛門",
+      "mapId": "Hapm",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 52
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 64
+        }
+      }
+    },
+    {
+      "id": "zhongli_xiangzong",
+      "name": "香宗我部親泰",
+      "mapId": "O017",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 75
+        }
+      }
+    },
+    {
+      "id": "zhongli_xiuman",
+      "name": "明智秀滿",
+      "mapId": "O008",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    },
+    {
+      "id": "zhongli_yuzi",
+      "name": "玉子",
+      "mapId": "O018",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 47
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 59
+        }
+      }
+    },
+    {
+      "id": "zhongli_zhaiteng",
+      "name": "齋藤義龍",
+      "mapId": "U001",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 77
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 95
+        }
+      }
+    },
+    {
+      "id": "zhongli_zongmao",
+      "name": "立花宗茂",
+      "mapId": "H025",
+      "diff": {
+        "baseDmgMin": {
+          "old": 20,
+          "new": 57
+        },
+        "baseDmgMax": {
+          "old": 26,
+          "new": 73
+        }
+      }
+    }
+  ],
+  "applied": true
+}

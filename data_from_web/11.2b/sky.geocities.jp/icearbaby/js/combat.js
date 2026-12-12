@@ -1,6 +1,6 @@
-    const AGI_ARMOR = 0.3;
+    const AGI_ARMOR = 1/3;
     const STR_HP = 25;
-    const INT_MP = 15;
+    const INT_MP = 12;
     const STR_HPREGEN = 0.05;
     const INT_MPREGEN = 0.05;
 
@@ -52,9 +52,15 @@
       return ['W','E','R','T'].reduce((s,k)=> s + Math.max(0, lvls[k]|0), 0);
     }
 
-    function yellowPoints(side){
+    function yellowCap(side){
       const lvl = (state[side] && state[side].lvl) || 1;
-      return Math.min(10, Math.max(0, lvl - skillPointsSpent(side)));
+      return Math.min(9, Math.max(0, lvl - skillPointsSpent(side)));
+    }
+    function yellowPoints(side){
+      const cap = yellowCap(side);
+      const y = state[side] && state[side].yellow;
+      if (y == null) return cap;
+      return Math.min(cap, Math.max(0, y|0));
     }
 
     function filledSkills(h){
@@ -139,7 +145,14 @@
         b.str += add; b.agi += add; b.intel += add;
         b.notes.push({src:'黃點 ×'+yp, stat:'全能力', v:add});
       }
+      if (state[side] && state[side].kaoshang) {
+        b.hpPctRegen = 0.02;
+        b.kaoshangArmor = 15;
+        b.notes.push({src:'施予金錢犒賞全軍', stat:'護甲', v:15});
+        b.notes.push({src:'施予金錢犒賞全軍', stat:'回血', v:'2%HP/秒'});
+      }
       b.yellow = yp;
+      b.yellowAdd = yp ? yp * 2 : 0;
       return { ...b, list };
     }
 
@@ -149,7 +162,7 @@
       const a = Number(h.baseAgi) + Number(h.agiPerLvl)*Math.max(0, (lvl||1)-1);
       const i = Number(h.baseInt) + Number(h.intPerLvl)*Math.max(0, (lvl||1)-1);
       let addS=extra.str, addA=extra.agi, addI=extra.intel, addDmg=0, addIas=extra.ias, addArmor=extra.armor, addHp=extra.hp, addMp=extra.mp||0, addHpR=extra.hpRegen||0, addMpR=extra.mpRegen||0, ls=0, eva=extra.eva||0, mres=h.baseMagicRes;
-      let itemS=0, itemA=0, itemI=0;
+      let itemS=0, itemA=0, itemI=0, itemArmor=0;
       const itemNotes = [];
       let spellRed=0, spellRedSrc='';
       let commandAura=0;
@@ -164,6 +177,7 @@
         addDmg += it.dmg;
         addIas += it.ias;
         addArmor += it.armor;
+        itemArmor += it.armor||0;
         addHp += it.hp;
         addMp += it.mp||0;
         addHpR += it.hpRegen||0;
@@ -177,20 +191,27 @@
       });
       if (h.ias && passiveLvl>0) addIas += h.ias[passiveLvl-1]||0;
       if (h.evasion && passiveLvl>0) eva = Math.max(eva, h.evasion[passiveLvl-1]||0);
-      const ts=s+addS, ta=a+addA, ti=i+addI;
-      const strWhite=s+(extra.str||0), agiWhite=a+(extra.agi||0), intWhite=i+(extra.intel||0);
-      const strGreen=itemS, agiGreen=itemA, intGreen=itemI;
+      const kaoArmor = extra.kaoshangArmor||0;
+      addArmor += kaoArmor;
+      const yAdd = extra.yellowAdd || 0;
+      const ts=Math.trunc(s+addS), ta=Math.trunc(a+addA), ti=Math.trunc(i+addI);
+      const strWhite=s, agiWhite=a, intWhite=i;
+      const strGreen=itemS+(extra.str||0), agiGreen=itemA+(extra.agi||0), intGreen=itemI+(extra.intel||0);
       const primary = h.primaryAttr==='str'?ts: h.primaryAttr==='agi'?ta:ti;
-      const primGreen = h.primaryAttr==='str'?addS: h.primaryAttr==='agi'?addA:addI;
+      const primWhiteRaw = h.primaryAttr==='str' ? strWhite : h.primaryAttr==='agi' ? agiWhite : intWhite;
+      const primWhite = Math.trunc(primWhiteRaw);
+      const primGreen = primary - primWhite;
       const dice = (h.baseDmgMin+h.baseDmgMax)/2;
       const skillWhite = extra.bonusDmg||0;
-      const white = dice + primary + skillWhite;
+      const whiteMin = (h.baseDmgMin||0) + primWhite + skillWhite;
+      const whiteMax = (h.baseDmgMax||0) + primWhite + skillWhite;
+      const white = (whiteMin + whiteMax) / 2;
       const itemGreen = addDmg;
-      const auraBase = dice + primary + skillWhite; // 命令光環：白字均（骰+全部主屬含裝+白字技），不含武器綠字
+      const auraBase = white;
       const auraAdd = commandAura ? auraBase * commandAura : 0;
       const attackBase = dice + primary;
       const attackBaseAdd = attackBase * (extra.attackBasePct || 0);
-      const green = itemGreen + auraAdd + attackBaseAdd;
+      const green = itemGreen + primGreen + auraAdd + attackBaseAdd;
       let avg = white + green;
       if (extra.atkPct) avg = (white) * (1 + extra.atkPct) + green;
       const targetIasReduction = (opponentBonuses && opponentBonuses.targetIasReduction) || 0;
@@ -202,14 +223,18 @@
       let aps = 1/cd;
       const ias = extraIas;
       const armor = h.baseArmor + ta*AGI_ARMOR + addArmor;
+      const armorHero = Math.trunc((a||0) * AGI_ARMOR);
+      const armorSkill = extra.armor||0;
+      const armorGreen = itemArmor + (itemA + (extra.agi||0))*AGI_ARMOR + kaoArmor;
       const hp = h.baseHp + ts*STR_HP + addHp;
       const mp = (h.baseMp||0) + ti*INT_MP + addMp;
-      const hpRegen = ts*STR_HPREGEN + addHpR;
+      let hpRegen = ts*STR_HPREGEN + addHpR;
+      if (extra.hpPctRegen) hpRegen += hp * extra.hpPctRegen;
       const mpRegen = ti*INT_MPREGEN + addMpR;
       if ((extra.ls||0) > ls) ls = extra.ls;
       mres += extra.magicRes||0;
       if (spellRed) mres = 1 - (1-mres)*(1-spellRed);
-      return {str:ts,agi:ta,int:ti,strWhite,strGreen,agiWhite,agiGreen,intWhite,intGreen,heroStr:s,heroAgi:a,heroInt:i,skillStr:extra.str||0,skillAgi:extra.agi||0,skillInt:extra.intel||0,white,green,avg,ias,cd,aps,armor,hp,mp,hpRegen,mpRegen,eva,mres,ls,primary,dice,itemNotes,extra,primGreen,auraBase,auraAdd,commandAura,spellRed,spellRedSrc,skillWhite,itemGreen,attackBase,attackBaseAdd,targetIasReduction,addHp,addMp};
+      return {str:ts,agi:ta,int:ti,strWhite,strGreen,agiWhite,agiGreen,intWhite,intGreen,heroStr:s,heroAgi:a,heroInt:i,skillStr:extra.str||0,skillAgi:extra.agi||0,skillInt:extra.intel||0,white,whiteMin,whiteMax,green,avg,ias,cd,aps,armor,armorHero,armorSkill,armorGreen,itemArmor,hp,mp,hpRegen,mpRegen,eva,mres,ls,primary,primWhite,primGreen,dice,itemNotes,extra,auraBase,auraAdd,commandAura,spellRed,spellRedSrc,skillWhite,itemGreen,attackBase,attackBaseAdd,targetIasReduction,addHp,addMp};
     }
 
     function armorRed(armor){

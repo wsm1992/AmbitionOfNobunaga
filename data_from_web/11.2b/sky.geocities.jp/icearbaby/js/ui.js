@@ -11,8 +11,8 @@
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
-      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
-      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
+      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
+      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
       inspectId: null
     };
     const SAVE_KEY = 'nobunaga-dps-11.2b-v1';
@@ -52,6 +52,8 @@
         timing: s.timing,
         skillOn: Object.assign({}, s.skillOn||{}),
         skillLvl: Object.assign({}, s.skillLvl||{}),
+        yellow: s.yellow == null ? null : s.yellow|0,
+        kaoshang: !!s.kaoshang,
         orbPick: s.orbPick|0,
         slots: (s.slots||[]).slice(0,6),
         hidden: (s.hidden||[]).slice(0,6),
@@ -87,6 +89,8 @@
       s.hidden = sanitizeHidden(data.hidden);
       s.skillOn = (data.skillOn && typeof data.skillOn==='object') ? Object.assign({}, data.skillOn) : {};
       s.skillLvl = (data.skillLvl && typeof data.skillLvl==='object') ? Object.assign({}, data.skillLvl) : {};
+      s.yellow = (data.yellow == null) ? null : Math.max(0, Math.min(9, data.yellow|0));
+      s.kaoshang = !!data.kaoshang;
       s._skillHero = (heroId && heroId!=='dummy') ? heroId : null;
       return true;
     }
@@ -176,6 +180,7 @@
       });
       state[side].skillOn = on;
       state[side].skillLvl = lvl;
+      state[side].yellow = null;
       state[side]._skillHero = h && h.id;
     }
     function ensureSkillState(side, h){
@@ -805,6 +810,16 @@
     function nudgeSkillLvl(side, key, d){
       setSkillLvl(side, key, ((state[side].skillLvl||{})[key]||0) + (+d||0));
     }
+    function nudgeYellow(side, d){
+      const cap = yellowCap(side);
+      const cur = yellowPoints(side);
+      state[side].yellow = Math.min(cap, Math.max(0, cur + (+d||0)));
+      updateAll();
+    }
+    function toggleKaoshang(side, on){
+      state[side].kaoshang = !!on;
+      updateAll();
+    }
     function renderSkillPanel(side, h){
       const box = $(side==='attacker' ? 'atk-skill-panel' : 'def-skill-panel');
       if (!box) return;
@@ -815,14 +830,23 @@
       box.dataset.heroId = state[side].heroId;
       const spent = skillPointsSpent(side);
       const yp = yellowPoints(side);
+      const cap = yellowCap(side);
       const heroLv = state[side].lvl || 1;
-      const yellowCard = '<div class="bg-[#241c12] border border-amber-700/50 rounded-lg p-3">'
+      const kao = !!state[side].kaoshang;
+      const btnCls = 'w-8 h-8 rounded bg-[#13161d] border border-gray-600 text-amber-200 text-base leading-none disabled:opacity-30 disabled:cursor-not-allowed';
+      const yellowCard = '<div class="bg-[#241c12] border border-amber-700/50 rounded-lg p-3 space-y-2">'
         + '<div class="flex flex-wrap items-center justify-between gap-2">'
-        + '<div class="text-sm text-amber-200 font-semibold">黃點 <span class="font-mono-num text-lg text-amber-300">'+yp+'</span></div>'
-        + '<div class="text-[11px] font-mono-num text-gray-400">可用點 = 等級 '+heroLv+' − 技能 '+spent+'（W/E/R 各 0–4，T 0–2）</div>'
-        + '</div>'
-        + '<div class="text-[11px] text-amber-100/80 mt-1">每點：力量／敏捷／智慧各 +2（黃點上限 10）。升級可點技能或黃點；黃點會加進三圍黃字。</div>'
-        + (spent>heroLv ? '<div class="text-[11px] text-red-300 mt-1">技能點已超過等級，黃點為 0。</div>' : '')
+        + '<div class="text-sm text-amber-200 font-semibold">黃點</div>'
+        + '<div class="flex items-center gap-1" role="group" aria-label="黃點">'
+        + '<button type="button" class="'+btnCls+'" '+(yp<=0?'disabled':'')+' onclick="nudgeYellow(\''+side+'\',-1)" aria-label="降低">−</button>'
+        + '<span class="font-mono-num text-amber-200 text-xs w-10 text-center">'+yp+'</span>'
+        + '<button type="button" class="'+btnCls+'" '+(yp>=cap?'disabled':'')+' onclick="nudgeYellow(\''+side+'\',1)" aria-label="提高">+</button>'
+        + '</div></div>'
+        + '<div class="text-[11px] font-mono-num text-gray-400">上限 '+cap+' ＝ min(9, 等級 '+heroLv+' − 技能 '+spent+')　每點力／敏／智各 +2</div>'
+        + (spent>heroLv ? '<div class="text-[11px] text-red-300">技能點已超過等級，黃點為 0。</div>' : '')
+        + '<label class="flex items-start gap-2 text-xs '+(kao?'text-emerald-300':'text-gray-400')+'">'
+        + '<input type="checkbox" class="mt-0.5 accent-emerald-500" '+(kao?'checked':'')+' onchange="toggleKaoshang(\''+side+'\',this.checked)">'
+        + '<span><span class="font-semibold">施予金錢犒賞全軍</span>（Z）　護甲 +15　每秒回復 2% 生命　持續 80 秒。守方開則物理 DPS 會因甲而下降；攻方開只加自己生存。</span></label>'
         + '</div>';
       box.innerHTML = yellowCard + filledSkills(h).map(sk => {
         const calc = dpsFx(sk.fx);
@@ -873,28 +897,27 @@
       extra = extra || {notes:[]};
       const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
       if (!st) return;
-      set(prefix+'-base-dmg', (st.white||0).toFixed(0));
+      set(prefix+'-base-dmg', (st.whiteMin!=null && st.whiteMax!=null) ? (Math.round(st.whiteMin)+'-'+Math.round(st.whiteMax)) : (st.white||0).toFixed(0));
       set(prefix+'-bonus-dmg', '+' + (st.green||0).toFixed(0));
       set(prefix+'-avg-dmg', (st.avg||0).toFixed(1));
       set(prefix+'-cooldown', (st.cd||0).toFixed(2));
       set(prefix+'-ias', (st.ias||0).toFixed(1));
       set(prefix+'-aps', (st.aps||0).toFixed(2));
       const skPlus = (v) => { const n=+v||0; return n ? ((n>=0?'+':'')+n.toFixed(1)) : ''; };
-      set(prefix+'-str', (st.heroStr!=null?st.heroStr:(st.strWhite||0)-(st.skillStr||0)).toFixed(1));
-      set(prefix+'-str-skill', skPlus(st.skillStr));
+      set(prefix+'-str', (st.strWhite||0).toFixed(1));
       set(prefix+'-str-green', '+' + (st.strGreen||0).toFixed(1));
-      set(prefix+'-agi', (st.heroAgi!=null?st.heroAgi:(st.agiWhite||0)-(st.skillAgi||0)).toFixed(1));
-      set(prefix+'-agi-skill', skPlus(st.skillAgi));
+      set(prefix+'-agi', (st.agiWhite||0).toFixed(1));
       set(prefix+'-agi-green', '+' + (st.agiGreen||0).toFixed(1));
-      set(prefix+'-int', (st.heroInt!=null?st.heroInt:(st.intWhite||0)-(st.skillInt||0)).toFixed(1));
-      set(prefix+'-int-skill', skPlus(st.skillInt));
+      set(prefix+'-int', (st.intWhite||0).toFixed(1));
       set(prefix+'-int-green', '+' + (st.intGreen||0).toFixed(1));
       set(prefix+'-bat', h ? (h.bat.toFixed(2)+'s') : '—');
       set(prefix+'-total-hp', (st.hp||0).toFixed(0));
       set(prefix+'-total-mp', (st.mp||0).toFixed(0));
       set(prefix+'-hpregen', (st.hpRegen||0).toFixed(2));
       set(prefix+'-mpregen', (st.mpRegen||0).toFixed(2));
-      set(prefix+'-total-armor', (st.armor||0).toFixed(1));
+      set(prefix+'-armor', (st.armorHero!=null?st.armorHero:(st.armor||0)).toFixed(1));
+      set(prefix+'-armor-skill', skPlus(st.armorSkill));
+      set(prefix+'-armor-green', '+' + (st.armorGreen||0).toFixed(1));
       const red = armorRed(st.armor||0);
       set(prefix+'-phys-red', (red*100).toFixed(1));
       set(prefix+'-evasion', ((st.eva||0)*100).toFixed(1));
@@ -912,28 +935,122 @@
       if (!formulaEl) return;
       if (!h) {
         formulaEl.textContent = '木樁：護甲 / 生命 / 魔抗由右側欄位直接指定，無三圍成長。';
+        set(prefix+'-hp-hint', '手動指定');
+        set(prefix+'-mp-hint', '—');
+        set(prefix+'-regen-hint', '—');
+        set(prefix+'-armor-hint', '手動指定');
+        set(prefix+'-eva-hint', '—');
+        set(prefix+'-dmg-hint', '—');
+        set(prefix+'-str-hint', '—');
+        set(prefix+'-agi-hint', '—');
+        set(prefix+'-int-hint', '—');
         return;
       }
       const baseStr = h.baseStr + h.strPerLvl*( (prefix==='atk'?state.attacker.lvl:state.defender.lvl) -1);
       const baseAgi = h.baseAgi + h.agiPerLvl*( (prefix==='atk'?state.attacker.lvl:state.defender.lvl) -1);
       const baseInt = h.baseInt + h.intPerLvl*( (prefix==='atk'?state.attacker.lvl:state.defender.lvl) -1);
-      const itHp = (items||[]).filter(Boolean).filter(i=>i.hp).map(i=>i.name+'+'+i.hp);
-      const itMp = (items||[]).filter(Boolean).filter(i=>i.mp).map(i=>i.name+'+'+i.mp);
-      const itHr = (items||[]).filter(Boolean).filter(i=>i.hpRegen).map(i=>i.name+'+'+i.hpRegen);
-      const itMr = (items||[]).filter(Boolean).filter(i=>i.mpRegen).map(i=>i.mpRegen);
       const pN = attrLabel(h.primaryAttr);
-      formulaEl.textContent =
-        '生命 '+ (st.hp||0).toFixed(0)+' = 基礎HP '+h.baseHp+' + 力量'+(st.str||0).toFixed(1)+'×25＝'+((st.str||0)*STR_HP).toFixed(0)+' + 裝備['+(itHp.join('、')||'無')+']\n'+
-        '法力 '+ (st.mp||0).toFixed(0)+' = 智力'+(st.int||0).toFixed(1)+'×15＝'+((st.int||0)*INT_MP).toFixed(0)+' + 裝備['+(itMp.join('、')||'無')+']\n'+
-        '回血 '+ (st.hpRegen||0).toFixed(2)+'/秒 = 力量'+(st.str||0).toFixed(1)+'×0.05'+(itHr.length?(' + 裝備 '+itHr.join('、')):'')+'\n'+
-        '回魔 '+ (st.mpRegen||0).toFixed(2)+'/秒 = 智力'+(st.int||0).toFixed(1)+'×0.05'+(itMr.length?(' + 裝備 '+itMr.join('、')):'')+'\n'+
-        '護甲 A = 基礎 '+ (h.baseArmor||0).toFixed(1)+' + 敏捷'+(st.agi||0).toFixed(1)+'×0.3＝'+(((st.agi||0)*AGI_ARMOR).toFixed(1))+' + 裝備/技能 → '+ (st.armor||0).toFixed(1)+'（減傷 '+(red*100).toFixed(1)+'%）\n'+
-        '均攻 '+(st.avg||0).toFixed(1)+' = 白字骰均 '+(st.dice||0).toFixed(0)+' + '+pN+'型每點+1 '+(st.primary||0).toFixed(1)+' + 技能加攻 '+(st.skillWhite||0).toFixed(1)+' + 綠字 '+(st.green||0).toFixed(1)+'\n'+
-        (st.attackBaseAdd ? ('三段加攻 '+st.attackBaseAdd.toFixed(1)+' =（基礎攻擊 '+st.dice.toFixed(1)+' + 全部主屬 '+st.primary.toFixed(1)+'）× '+((extra.attackBasePct||0)*100).toFixed(0)+'%，不含武器直接加攻，已納入綠字\n') : '')+
-        (st.targetIasReduction ? ('目標技能降攻速 −'+st.targetIasReduction.toFixed(0)+'%，已從總 IAS 扣除後套用攻速上限\n') : '')+
-        '三圍 力 白'+(st.strWhite||0).toFixed(1)+'（英雄'+baseStr.toFixed(1)+' +技能／黃點'+((st.strWhite||0)-baseStr).toFixed(1)+'）＋綠'+(st.strGreen||0).toFixed(1)+'（裝備）＝'+(st.str||0).toFixed(1)+
-        '　敏 白'+(st.agiWhite||0).toFixed(1)+'＋綠'+(st.agiGreen||0).toFixed(1)+'＝'+(st.agi||0).toFixed(1)+
-        '　智 白'+(st.intWhite||0).toFixed(1)+'＋綠'+(st.intGreen||0).toFixed(1)+'＝'+(st.int||0).toFixed(1);
+      const notes = extra.notes || [];
+      const fmtN = (v, d) => {
+        const n = +v || 0;
+        if (d === 0) return String(Math.trunc(n));
+        const s = n.toFixed(d);
+        return s.replace(/\.?0+$/, '') === String(Math.trunc(n)) ? String(Math.trunc(n)) : s;
+      };
+      const term = (v, name, d) => {
+        const n = +v || 0;
+        if (!n) return '';
+        return fmtN(n, d) + '（' + name + '）';
+      };
+      const joinPlus = (parts) => parts.filter(Boolean).join(' ＋ ');
+      const itemTerms = (key, d) => (items||[]).filter(Boolean).filter(i => i[key]).map(i => term(i[key], i.name, d));
+      const noteTerms = (stat, d, scale) => notes.filter(n => n.stat === stat && typeof n.v === 'number' && n.v).map(n => term((scale ? n.v * scale : n.v), n.src, d));
+      const hpParts = [term(h.baseHp, '基礎HP', 0), (st.str||0) ? (fmtN(st.str, 0) + '（力量）× 25') : '', ...itemTerms('hp', 0), ...noteTerms('生命', 0), ...noteTerms('HP', 0)];
+      const mpParts = [(st.int||0) ? (fmtN(st.int, 0) + '（智慧）× 12') : '', term(h.baseMp||0, '基礎MP', 0), ...itemTerms('mp', 0), ...noteTerms('法力', 0), ...noteTerms('MP', 0)];
+      const hrParts = [(st.str||0) ? (fmtN(st.str, 0) + '（力量）× 0.05') : '', ...itemTerms('hpRegen', 2), ...noteTerms('回血', 2)];
+      if (extra.hpPctRegen) hrParts.push(fmtN((st.hp||0) * extra.hpPctRegen, 2) + '（犒賞全軍 2%HP）');
+      const mrParts = [(st.int||0) ? (fmtN(st.int, 0) + '（智慧）× 0.05') : '', ...itemTerms('mpRegen', 2), ...noteTerms('回魔', 2)];
+      const arParts = [
+        term(h.baseArmor, '基礎護甲', 1),
+        (st.heroAgi||0) ? (fmtN(st.heroAgi, 0) + '（英雄敏捷）÷ 3') : '',
+        ((extra.agi||0)-(extra.yellowAdd||((extra.yellow||0)*2))) ? (fmtN((extra.agi||0)-(extra.yellowAdd||((extra.yellow||0)*2)), 0) + '（技能敏捷）÷ 3') : '',
+        ...noteTerms('護甲', 1),
+        ...itemTerms('armor', 1),
+        ...(items||[]).filter(Boolean).filter(i => (i.agi||0)+(i.all||0)).map(i => term(((i.agi||0)+(i.all||0))*AGI_ARMOR, i.name + '敏捷', 1)),
+        term((extra.yellowAdd || ((extra.yellow||0)*2)) * AGI_ARMOR, '黃點敏捷', 1)
+      ];
+      const evaItems = (items||[]).filter(Boolean).filter(i => i.evasion);
+      const evaNotes = notes.filter(n => n.stat === '閃避' && n.v);
+      const evaParts = [
+        ...evaItems.map(i => fmtN((i.evasion > 1 ? i.evasion : i.evasion * 100), 1) + '%（' + i.name + '）'),
+        ...evaNotes.map(n => fmtN((n.v > 1 ? n.v : n.v * 100), 1) + '%（' + n.src + '）')
+      ];
+      const mresParts = [term((h.baseMagicRes||0)*100, '基礎魔抗', 1).replace('（', '%（')];
+      if (h.baseMagicRes) mresParts[0] = fmtN((h.baseMagicRes||0)*100, 1) + '%（基礎魔抗）';
+      else mresParts.length = 0;
+      (items||[]).filter(Boolean).filter(i => i.magicRes).forEach(i => mresParts.push(fmtN((i.magicRes > 1 ? i.magicRes : i.magicRes*100), 1) + '%（' + i.name + '）'));
+      notes.filter(n => n.stat === '魔抗' && n.v).forEach(n => mresParts.push(fmtN((n.v > 1 ? n.v : n.v*100), 1) + '%（' + n.src + '）'));
+      const wAtkParts = [
+        term(st.dice, '白字骰均', 0),
+        term(st.primWhite, '白字' + pN, 0),
+        term(st.skillWhite, '技能加攻', 1)
+      ];
+      const pk = h.primaryAttr==='str' ? 'str' : h.primaryAttr==='agi' ? 'agi' : 'intel';
+      const yAdd = extra.yellowAdd || ((extra.yellow||0)*2);
+      const noteStat = h.primaryAttr==='str' ? '力量' : h.primaryAttr==='agi' ? '敏捷' : '智力';
+      const gAtkParts = [
+        ...itemTerms('dmg', 0),
+        ...(items||[]).filter(Boolean).filter(i => (i[pk]||0)+(i.all||0)).map(i => term((i[pk]||0)+(i.all||0), i.name + pN, 0)),
+        ...noteTerms(noteStat, 0),
+        term(yAdd, '黃點' + pN, 0),
+        term(st.auraAdd, '命令光環', 1),
+        term(st.attackBaseAdd, '三段加攻', 1)
+      ];
+      const lines = [
+        '生命 ' + (st.hp||0).toFixed(0) + ' ＝ ' + (joinPlus(hpParts) || '0'),
+        '法力 ' + (st.mp||0).toFixed(0) + ' ＝ ' + (joinPlus(mpParts) || '0'),
+        '回血 ' + (st.hpRegen||0).toFixed(2) + '/秒 ＝ ' + (joinPlus(hrParts) || '0'),
+        '回魔 ' + (st.mpRegen||0).toFixed(2) + '/秒 ＝ ' + (joinPlus(mrParts) || '0'),
+        '護甲 ' + (st.armor||0).toFixed(1) + ' ＝ ' + (joinPlus(arParts) || '0') + '（減傷 ' + (red*100).toFixed(1) + '%）',
+        '閃避 ' + ((st.eva||0)*100).toFixed(1) + '% ＝ ' + (evaParts.length ? evaParts.join(' ／ ') + (evaParts.length > 1 ? '（取最高）' : '') : '0'),
+        '魔抗 ' + ((st.mres||0)*100).toFixed(1) + '% ＝ ' + (joinPlus(mresParts) || '0'),
+        '白字攻 ' + (st.white||0).toFixed(0) + ' ＝ ' + (joinPlus(wAtkParts) || '0'),
+        '綠字攻 ' + (st.green||0).toFixed(0) + ' ＝ ' + (joinPlus(gAtkParts) || '0'),
+        '均攻 ' + (st.avg||0).toFixed(1) + ' ＝ 白字 ' + (st.white||0).toFixed(0) + ' ＋ 綠字 ' + (st.green||0).toFixed(0),
+        (st.attackBaseAdd ? ('三段加攻 ' + st.attackBaseAdd.toFixed(1) + ' ＝（' + fmtN(st.dice, 1) + '（基礎攻擊）＋ ' + fmtN(st.primary, 1) + '（全部主屬））× ' + ((extra.attackBasePct||0)*100).toFixed(0) + '%') : ''),
+        (st.targetIasReduction ? ('目標技能降攻速 −' + st.targetIasReduction.toFixed(0) + '%') : ''),
+        '三圍 力 白' + (st.strWhite||0).toFixed(1) + '（英雄' + baseStr.toFixed(1) + ' +技能／黃點' + ((st.strWhite||0)-baseStr).toFixed(1) + '）＋綠' + (st.strGreen||0).toFixed(1) + '（裝備）＝' + (st.str||0).toFixed(0) +
+        '　敏 白' + (st.agiWhite||0).toFixed(1) + '＋綠' + (st.agiGreen||0).toFixed(1) + '＝' + (st.agi||0).toFixed(0) +
+        '　智 白' + (st.intWhite||0).toFixed(1) + '＋綠' + (st.intGreen||0).toFixed(1) + '＝' + (st.int||0).toFixed(0)
+      ].filter(Boolean);
+      set(prefix+'-hp-hint', joinPlus(hpParts) || '—');
+      set(prefix+'-mp-hint', joinPlus(mpParts) || '—');
+      set(prefix+'-regen-hint', '回血 ' + (joinPlus(hrParts) || '0') + '　回魔 ' + (joinPlus(mrParts) || '0'));
+      set(prefix+'-armor-hint', joinPlus(arParts) || '—');
+      set(prefix+'-dmg-hint', '白 ' + (joinPlus(wAtkParts) || '0') + '　綠 ' + (joinPlus(gAtkParts) || '0'));
+      const nLv = Math.max(0, (prefix==='atk'?state.attacker.lvl:state.defender.lvl) - 1);
+      const yAddHint = extra.yellowAdd || ((extra.yellow||0)*2);
+      const fmtP = (v) => {
+        const n = +v || 0;
+        if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+        return (Math.round(n * 100) / 100).toString();
+      };
+      const attrHint = (base, per, key, noteStat) => {
+        const parts = [fmtP(base)];
+        if (nLv && per) parts.push(nLv + '×' + fmtP(per));
+        (notes||[]).filter(n => n.stat === noteStat && typeof n.v === 'number' && n.v).forEach(n => parts.push(fmtP(n.v) + '（' + n.src + '）'));
+        if (yAddHint) parts.push(fmtP(yAddHint) + '（黃點）');
+        (items||[]).filter(Boolean).forEach(it => {
+          const v = (it[key]||0) + (it.all||0);
+          if (v) parts.push(fmtP(v) + '（' + it.name + '）');
+        });
+        return parts.join(' ＋ ');
+      };
+      set(prefix+'-str-hint', attrHint(h.baseStr, h.strPerLvl, 'str', '力量'));
+      set(prefix+'-agi-hint', attrHint(h.baseAgi, h.agiPerLvl, 'agi', '敏捷'));
+      set(prefix+'-int-hint', attrHint(h.baseInt, h.intPerLvl, 'intel', '智力'));
+      set(prefix+'-eva-hint', evaParts.length ? (evaParts.join(' ／ ') + (evaParts.length > 1 ? '（取最高）' : '')) : '0');
+      formulaEl.textContent = lines.join('\n');
     }
     function updateAll(){
       if (!state.attacker.heroId) return;
@@ -1176,7 +1293,7 @@
       $('formula-log-1').textContent = '三圍與裝備數值以 11.2B 資料站為準；資料站未列白字骰時用 20–26。BAT 預設 1.80（相沖表）。';
       $('formula-log-2').textContent = '一擊斬與狂怒擊每下各骰一次。兩個都中時才看取得順序：一擊斬A→狂怒→一擊斬B，與A同時狂怒有效，與B同時狂怒被蓋。';
       $('formula-log-3').textContent = '粉碎波（神息／赤炎之怒／雷霆刃／血刃亂舞／炎龍）互不相沖，各骰各算，吃魔抗、無視魔免；三把神息可同時中。暴擊抑制法球但不壓粉碎波。';
-      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +15MP、+0.05回魔；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋、不被暴擊／吸血／法球壓掉。同組只計最後取得／學習的一個。';
+      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +12MP、+0.05回魔；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋、不被暴擊／吸血／法球壓掉。同組只計最後取得／學習的一個。';
 
       const itemBits = C_items.filter(Boolean).map(it => it.name+' 金'+(it.price||0)+(it.base?(' 基底'+it.base):'')+' 攻+'+(it.dmg||0)+(it.ias?(' 攻速+'+it.ias+'%'):'')+(it.critChance?(' 一擊斬'):'')+(it.blockAmt?(' 格擋'):'')).join('；') || '無裝備';
       const critBits = crits.map(c => c.name+' '+((c.chance||0)*100).toFixed(0)+'%×'+c.mult).join('；') || '無一擊斬';
