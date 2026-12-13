@@ -11,8 +11,8 @@
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
-      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
-      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false] },
+      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000 },
+      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000 },
       inspectId: null
     };
     const SAVE_KEY = 'nobunaga-dps-11.2b-v1';
@@ -57,6 +57,9 @@
         orbPick: s.orbPick|0,
         slots: (s.slots||[]).slice(0,6),
         hidden: (s.hidden||[]).slice(0,6),
+        locked: (s.locked||[]).slice(0,6),
+        smartOn: !!s.smartOn,
+        smartGold: s.smartGold|0,
         _skillHero: s._skillHero || s.heroId
       };
     }
@@ -87,6 +90,9 @@
       s.orbPick = data.orbPick|0;
       s.slots = sanitizeSlots(data.slots);
       s.hidden = sanitizeHidden(data.hidden);
+      s.locked = sanitizeHidden(data.locked);
+      s.smartOn = !!data.smartOn;
+      s.smartGold = Math.max(0, Math.min(60000, Math.round((+data.smartGold || 20000)/100)*100));
       s.skillOn = (data.skillOn && typeof data.skillOn==='object') ? Object.assign({}, data.skillOn) : {};
       s.skillLvl = (data.skillLvl && typeof data.skillLvl==='object') ? Object.assign({}, data.skillLvl) : {};
       s.yellow = (data.yellow == null) ? null : Math.max(0, Math.min(9, data.yellow|0));
@@ -223,12 +229,18 @@
       const arr = (v)=> Array.isArray(v)? v.join('/') : String(v);
       if (fx.critChance) bits.push('一擊斬 '+arr(fx.critChance)+'% × '+arr(fx.critMult)+' 倍');
       if (fx.bashChance) bits.push('狂怒擊 '+arr(fx.bashChance)+'% +'+arr(fx.bashDmg));
-      if (fx.ias) bits.push('攻速 +'+arr(fx.ias)+'%');
+      if (fx.ias) {
+        const i0 = Array.isArray(fx.ias) ? fx.ias[0] : fx.ias;
+        bits.push('攻速 '+(i0<0?'':'＋')+arr(fx.ias)+'%');
+      }
       if (fx.asMult) bits.push('攻速倍率 ×'+arr(fx.asMult));
+      if (fx.iasCap) bits.push('攻速拉滿 500%');
+      if (fx.batMul) bits.push('BAT ×'+arr(fx.batMul));
       if (fx.bonusDmg) bits.push('加攻 +'+arr(fx.bonusDmg));
       if (fx.atkPct) bits.push('攻擊力 +'+arr((Array.isArray(fx.atkPct)?fx.atkPct.map(x=>x*100):[fx.atkPct*100]))+'%');
       if (fx.attackBasePct) bits.push('基礎與主屬攻擊 +'+arr(Array.isArray(fx.attackBasePct)?fx.attackBasePct.map(value=>value*100):fx.attackBasePct*100)+'%（不含武器直接加攻）');
       if (fx.targetIasReduction) bits.push('目標攻速 −'+arr(fx.targetIasReduction)+'%（目前生效）');
+      if (fx.targetArmorReduction) bits.push('目標護甲 −'+arr(fx.targetArmorReduction));
       if (fx.physicalHitPct) bits.push('獨立物理附加 '+arr(Array.isArray(fx.physicalHitChance)?fx.physicalHitChance.map(value=>asRate(value)*100):asRate(fx.physicalHitChance||1)*100)+'%機率 × 當前總攻擊'+arr(Array.isArray(fx.physicalHitPct)?fx.physicalHitPct.map(value=>value*100):fx.physicalHitPct*100)+'%（不乘暴擊）');
       if (fx.lifesteal) bits.push('吸血 '+arr((Array.isArray(fx.lifesteal)?fx.lifesteal.map(x=>x*100):[fx.lifesteal*100]))+'%');
       if (fx.str) bits.push('力量 +'+arr(fx.str));
@@ -269,7 +281,7 @@
       let skillsHtml = sorted.map(s => {
           const fx = fmtSkillFx(s.fx);
           return '<div class="bg-[#1a1e27] border border-gray-800 rounded-lg p-2.5">'+
-            '<div class="text-xs font-semibold text-amber-200">'+s.key+'　'+(s.name||'')+'　<span class="text-gray-500 font-normal">'+(s.kind||'')+(s.active?'／主動':'／被動')+'</span>'+(s.base?basePill(s.base):'')+'</div>'+
+            '<div class="text-xs font-semibold text-amber-200">'+s.key+'　'+(s.name||'')+'　<span class="text-gray-500 font-normal">'+(s.kind||'')+(s.active?'／主動':'／被動')+'</span>'+skillPills(s)+'</div>'+
             (s.desc ? '<div class="text-[11px] text-gray-400 mt-1">'+s.desc+'</div>' : '')+
             (fx ? '<div class="text-[11px] text-emerald-300/90 mt-1 font-mono-num">計算用：'+fx+'</div>' : '<div class="text-[11px] text-gray-500 mt-1">不計入普攻 DPS</div>')+
             '</div>';
@@ -628,7 +640,8 @@
       if (from===to || to<0 || to>5) return;
       commitLoadout(side, () => {
         if (!state[side].hidden) state[side].hidden = [false,false,false,false,false,false];
-        [state[side].slots, state[side].hidden].forEach(a => a.splice(to, 0, a.splice(from, 1)[0]));
+        ensureLocked(side);
+        [state[side].slots, state[side].hidden, state[side].locked].forEach(a => a.splice(to, 0, a.splice(from, 1)[0]));
       });
     }
     function clearInventory(side){
@@ -676,6 +689,113 @@
         state.defender.hidden = [false,false,false,false,false,false];
       });
     }
+
+    const SMART_GOLD_MAX = 60000;
+    let smartTimer = null;
+    function ensureLocked(side){
+      if (!state[side].locked || state[side].locked.length!==6) state[side].locked = [false,false,false,false,false,false];
+      return state[side].locked;
+    }
+    function itemsFromIds(slots, hidden){
+      const hid = hidden || [];
+      return slots.map((id, i) => (id && !hid[i] && ITEMS[id]) ? ITEMS[id] : null);
+    }
+    function scoreLoadout(side, slots, hidden){
+      const mine = itemsFromIds(slots, hidden);
+      if (side==='attacker') return computeTotalDps(mine, activeItems('defender'), 'attacker', 'defender');
+      return -computeTotalDps(activeItems('attacker'), mine, 'attacker', 'defender');
+    }
+    function syncSmartUi(side){
+      const pre = side==='attacker' ? 'atk' : 'def';
+      const on = $(pre+'-smart-on');
+      const sl = $(pre+'-smart-gold');
+      const lab = $(pre+'-smart-gold-val');
+      const note = $(pre+'-smart-note');
+      if (on) on.checked = !!state[side].smartOn;
+      const g = Math.max(0, Math.min(SMART_GOLD_MAX, Math.round((state[side].smartGold||0)/100)*100));
+      state[side].smartGold = g;
+      if (sl) sl.value = g;
+      if (lab) lab.textContent = String(g);
+      const locked = ensureLocked(side);
+      const hid = state[side].hidden || [];
+      let lockGold = 0;
+      for (let i=0;i<6;i++) if (locked[i] && state[side].slots[i] && !hid[i] && ITEMS[state[side].slots[i]]) lockGold += ITEMS[state[side].slots[i]].price||0;
+      if (note) {
+        const left = g - lockGold;
+        note.textContent = left < 0
+          ? ('鎖定裝備已用 '+lockGold+' 金，超過上限；未鎖欄會留空。')
+          : ('鎖定已用 '+lockGold+' 金，剩餘 '+left+' 金填未鎖欄。');
+      }
+    }
+    function toggleSmart(side){
+      const pre = side==='attacker' ? 'atk' : 'def';
+      const on = $(pre+'-smart-on');
+      state[side].smartOn = !!(on && on.checked);
+      if (state[side].smartOn) smartOptimize(side);
+      else { syncSmartUi(side); saveSetup(); }
+    }
+    function onSmartGoldInput(side){
+      const pre = side==='attacker' ? 'atk' : 'def';
+      const sl = $(pre+'-smart-gold');
+      let v = Math.round((+sl.value||0)/100)*100;
+      v = Math.max(0, Math.min(SMART_GOLD_MAX, v));
+      sl.value = v;
+      state[side].smartGold = v;
+      const lab = $(pre+'-smart-gold-val');
+      if (lab) lab.textContent = String(v);
+      syncSmartUi(side);
+      if (!state[side].smartOn) { saveSetup(); return; }
+      clearTimeout(smartTimer);
+      smartTimer = setTimeout(() => smartOptimize(side), 140);
+    }
+    function toggleLockSlot(side, i){
+      const locked = ensureLocked(side);
+      locked[i] = !locked[i];
+      if (state[side].smartOn) smartOptimize(side);
+      else updateAll();
+    }
+    function smartOptimize(side){
+      if (!state[side].smartOn) return;
+      if (side==='attacker' && !resolveHero('attacker')) return;
+      const locked = ensureLocked(side).slice();
+      const hid = (state[side].hidden || [false,false,false,false,false,false]).slice();
+      const slots = state[side].slots.slice();
+      let spent = 0;
+      for (let i=0;i<6;i++){
+        if (locked[i] && slots[i] && !hid[i] && ITEMS[slots[i]]) spent += ITEMS[slots[i]].price||0;
+      }
+      let gold = Math.max(0, (state[side].smartGold|0) - spent);
+      const open = [];
+      for (let i=0;i<6;i++) if (!locked[i]) { open.push(i); slots[i]=null; hid[i]=false; }
+      const catalog = Object.values(ITEMS).filter(it => it && (it.price|0) > 0);
+      const SMART_CP_TOP = 30;
+      for (const i of open){
+        slots[i] = null;
+        const base = scoreLoadout(side, slots, hid);
+        const ranked = [];
+        for (const it of catalog){
+          if (it.price > gold) continue;
+          slots[i] = it.id;
+          const sc = scoreLoadout(side, slots, hid);
+          const delta = sc - base;
+          ranked.push({id: it.id, price: it.price, sc, cp: delta / (it.price / 1000)});
+        }
+        slots[i] = null;
+        ranked.sort((a, b) => b.cp - a.cp);
+        const pool = ranked.slice(0, SMART_CP_TOP);
+        let pick=null, pickSc=base, pickPr=0;
+        for (const row of pool){
+          if (row.sc > pickSc + 1e-6) { pickSc=row.sc; pick=row.id; pickPr=row.price; }
+        }
+        slots[i] = pick;
+        if (pick) gold -= pickPr;
+      }
+      commitLoadout(side, () => {
+        state[side].slots = slots;
+        state[side].hidden = hid;
+        state[side].locked = locked;
+      });
+    }
     function slotGoldTotal(side){
       const hid = state[side].hidden || [];
       return state[side].slots.reduce((s,id,i) => s + ((id && !hid[i] && ITEMS[id] && ITEMS[id].price) || 0), 0);
@@ -688,7 +808,8 @@
         const it = id ? ITEMS[id] : null;
         const hidden = !!(state[side].hidden && state[side].hidden[i]);
         const card = document.createElement('div');
-        card.className = 'wc3-slot slot-card' + (hidden ? ' is-hidden' : '');
+        const locked = !!(ensureLocked(side)[i]);
+        card.className = 'wc3-slot slot-card' + (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '');
         card.dataset.slot = i;
         const val = valueBySlot && valueBySlot[i];
         const asAtk = side === (state.focusSide || 'attacker');
@@ -715,10 +836,11 @@
             : `<span class="slot-placeholder bg-black/30 border border-dashed border-gray-700 flex items-center justify-center text-xl text-gray-500">＋</span>
                <span class="slot-info"><span class="slot-name block">空欄 #${i+1}</span><span class="slot-meta block">點擊選擇裝備</span></span>`}
           </button>
-          ${it?`<div class="slot-actions">
-            <button type="button" class="slot-action" aria-label="${hidden?'顯示':'隱藏'}${itemLabel}" aria-pressed="${hidden}" onclick="toggleHideSlot('${side}',${i})">${hidden?'顯示裝備':'隱藏裝備'}</button>
-            <button type="button" class="slot-action slot-drag" title="按住拖動調整取得順序（鍵盤可用方向鍵）" aria-label="${itemLabel}，按住拖動調整取得順序">⠿ 拖動</button>
-          </div>`:''}`;
+          <div class="slot-actions">
+            ${it?`<button type="button" class="slot-action" aria-label="${hidden?'顯示':'隱藏'}${itemLabel}" aria-pressed="${hidden}" onclick="toggleHideSlot('${side}',${i})">${hidden?'顯示裝備':'隱藏裝備'}</button>
+            <button type="button" class="slot-action slot-drag" title="按住拖動調整取得順序（鍵盤可用方向鍵）" aria-label="${itemLabel}，按住拖動調整取得順序">⠿ 拖動</button>`:''}
+            <button type="button" class="slot-action${locked?' is-on':''}" aria-pressed="${locked}" title="${locked?'解鎖此欄':'鎖定此欄，智能出裝時保留'}" onclick="event.stopPropagation();toggleLockSlot('${side}',${i})">${locked?'鎖定':'未鎖'}</button>
+          </div>`;
         card.querySelector('.slot-main').onclick = () => {
           if (it) inspectItem(it.id);
           openItemModal(side, i);
@@ -796,6 +918,9 @@
       if (!base) return '';
       return '<span class="base-pill" data-base="'+escHtml(base)+'">'+escHtml(base)+'</span>';
     }
+    function skillPills(sk){
+      return (sk.base?basePill(sk.base):'')+(sk.splash?basePill('擴散'):'');
+    }
     function toggleSkillOn(side, key, on){
       if (!state[side].skillOn) state[side].skillOn = {};
       state[side].skillOn[key] = !!on;
@@ -866,7 +991,7 @@
         const fxline = calc ? '<div class="text-xs text-emerald-400/80 mt-2 font-mono-num">'+escHtml(fmtSkillFx(sk.fx))+'</div>' : '';
         return '<div class="bg-[#191c24] border border-gray-800 rounded-lg p-3"><div class="skill-heading">'
           + '<span class="font-mono-num text-amber-300 text-sm font-bold">'+sk.key+'</span>'
-          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+(sk.base?basePill(sk.base):'')+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+'</div></div>'
+          + '<div class="min-w-0 flex-1"><div class="text-sm text-white">'+escHtml(sk.name)+skillPills(sk)+'</div><div class="text-xs text-gray-500">'+escHtml(sk.kind)+(sk.active?'／主動':'／被動')+'</div></div>'
           + '<div class="skill-controls">'+tog+'</div></div>'
           + '<details class="dps-fold mt-2" data-skill-key="'+sk.key+'"'+(expanded.has(sk.key)?' open':'')+'><summary>技能說明'+(calc?'與計算效果':'')+'</summary>'
           + '<div class="skill-description text-gray-400 mt-2">'+escHtml(sk.desc||'無技能說明')+'</div>'+fxline+'</details></div>';
@@ -977,7 +1102,8 @@
         ...noteTerms('護甲', 1),
         ...itemTerms('armor', 1),
         ...(items||[]).filter(Boolean).filter(i => (i.agi||0)+(i.all||0)).map(i => term(((i.agi||0)+(i.all||0))*AGI_ARMOR, i.name + '敏捷', 1)),
-        term((extra.yellowAdd || ((extra.yellow||0)*2)) * AGI_ARMOR, '黃點敏捷', 1)
+        term((extra.yellowAdd || ((extra.yellow||0)*2)) * AGI_ARMOR, '黃點敏捷', 1),
+        st.armorShred ? ('−' + fmtN(st.armorShred, 1) + '（對方減甲）') : ''
       ];
       const evaItems = (items||[]).filter(Boolean).filter(i => i.evasion);
       const evaNotes = notes.filter(n => n.stat === '閃避' && n.v);
@@ -1177,6 +1303,7 @@
       renderSlots('defender', defCp);
       if ($('atk-gold-total')) $('atk-gold-total').textContent = '總金 ' + slotGoldTotal('attacker');
       if ($('def-gold-total')) $('def-gold-total').textContent = '總金 ' + slotGoldTotal('defender');
+      if (typeof syncSmartUi==='function') { syncSmartUi('attacker'); syncSmartUi('defender'); }
       if (typeof syncUndoBtns==='function') syncUndoBtns();
       const hps = physAfter * ls * C_ast.aps;
       const ttk = C_dst.hp>0 ? C_dst.hp/Math.max(dps, 0.01) : 0;

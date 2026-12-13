@@ -75,6 +75,8 @@
     .loadout-heading button { min-height: 36px; }
     .slot-card { min-width: 0; overflow: hidden; border-radius: 10px; }
     .slot-card.is-hidden { border-style: dashed; }
+    .slot-card.is-locked { box-shadow: inset 0 0 0 1px var(--gold-primary); }
+    .slot-action.is-on { color: var(--gold-soft); background: rgba(212,175,55,.12); }
     .slot-main { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 88px; padding: 12px; text-align: left; }
     .slot-main:hover { background: rgba(212,175,55,.06); }
     .slot-main img, .slot-placeholder { width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; }
@@ -103,6 +105,7 @@
     .base-pill[data-base="回饋"] { background: #0f766e; color: #ccfbf1; }
     .base-pill[data-base="彈射"] { background: #9d174d; color: #fce7f3; }
     .base-pill[data-base="霜之哀傷"] { background: #4c1d95; color: #ede9fe; }
+    .base-pill[data-base="擴散"] { background: #b45309; color: #fffbeb; }
     .slot-meta { font-size: 11px; color: #9ca3af; margin-top: 3px; }
     .slot-cp { font-size: 11px; margin-top: 3px; }
     .slot-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 6px; font-size: 11px; margin-top: 3px; }
@@ -460,6 +463,16 @@
             </div>
             <p id="atk-cp-help" class="text-xs text-amber-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
+            <div class="mb-3 p-2.5 rounded-lg bg-[#12141a] border border-gray-800 space-y-1.5">
+              <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                <input id="atk-smart-on" type="checkbox" onchange="toggleSmart('attacker')" class="accent-amber-400">
+                智能出裝（未鎖欄 DPS 最大）
+              </label>
+              <label class="block text-[11px] text-gray-400 flex justify-between"><span>總金額上限</span>
+                <span class="font-mono-num text-amber-300"><span id="atk-smart-gold-val">20000</span> 金</span></label>
+              <input id="atk-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('attacker')" class="w-full accent-amber-400 cursor-pointer">
+              <p id="atk-smart-note" class="text-[10px] text-gray-500">每格重算 CP，只喺可負擔前 30 揀；可重複。鎖定欄保留。</p>
+            </div>
             <div id="attacker-slots" class="loadout-grid"></div>
           </div>
           <div class="bg-[#12141a] border border-gray-800 rounded-lg p-3.5 space-y-2.5">
@@ -597,6 +610,16 @@
             </div>
             <p id="def-cp-help" class="text-xs text-sky-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
+            <div class="mb-3 p-2.5 rounded-lg bg-[#12141a] border border-gray-800 space-y-1.5">
+              <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                <input id="def-smart-on" type="checkbox" onchange="toggleSmart('defender')" class="accent-sky-400">
+                智能出裝（未鎖欄，令來攻 DPS 最低）
+              </label>
+              <label class="block text-[11px] text-gray-400 flex justify-between"><span>總金額上限</span>
+                <span class="font-mono-num text-sky-300"><span id="def-smart-gold-val">20000</span> 金</span></label>
+              <input id="def-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('defender')" class="w-full accent-sky-400 cursor-pointer">
+              <p id="def-smart-note" class="text-[10px] text-gray-500">每格重算 CP，只喺可負擔前 30 揀；可重複。鎖定欄保留。</p>
+            </div>
             <div id="defender-slots" class="loadout-grid"></div>
           </div>
           <div class="bg-[#12141a] border border-gray-800 rounded-lg p-3.5 space-y-2.5">

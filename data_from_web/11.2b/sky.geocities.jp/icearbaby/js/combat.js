@@ -72,7 +72,7 @@
 
     function dpsFx(fx){
       if (!fx) return false;
-      return !!(fx.critChance || fx.bashChance || fx.ias || fx.asMult || fx.bonusDmg || fx.agi || fx.str || fx.intel || fx.armor || fx.hp || fx.trueDmg || fx.onHitDmg || fx.evasion || fx.dmgPctHero || fx.cloneAtk || fx.atkPct || fx.attackBasePct || fx.physicalHitPct || fx.targetIasReduction || fx.lifesteal || fx.blockAmt || fx.magicRes || fx.cleaveDmg || fx.cleaveChance || fx.orbDmg || fx.orbChance || fx.poisonTruePerSec || fx.indepTruePerSec || fx.indepMagicPerSec || fx.trueHitDmg);
+      return !!(fx.critChance || fx.bashChance || fx.ias || fx.asMult || fx.iasCap || fx.batMul || fx.bonusDmg || fx.agi || fx.str || fx.intel || fx.armor || fx.hp || fx.trueDmg || fx.onHitDmg || fx.evasion || fx.dmgPctHero || fx.cloneAtk || fx.atkPct || fx.attackBasePct || fx.physicalHitPct || fx.targetIasReduction || fx.targetArmorReduction || fx.lifesteal || fx.blockAmt || fx.magicRes || fx.cleaveDmg || fx.cleaveChance || fx.orbDmg || fx.orbChance || fx.poisonTruePerSec || fx.indepTruePerSec || fx.indepMagicPerSec || fx.trueHitDmg);
     }
 
     function shouldApplySkill(side, sk){
@@ -115,7 +115,7 @@
 
     function collectHeroBonuses(h, side){
       const list = appliedSkills(h, side);
-      const b = {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,eva:0,atkPct:0,attackBasePct:0,targetIasReduction:0,neverMiss:false,ls:0,blockChance:0,blockAmt:0,magicRes:0,notes:[]};
+      const b = {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,batMul:1,iasCap:false,eva:0,atkPct:0,attackBasePct:0,targetIasReduction:0,targetArmorReduction:0,neverMiss:false,ls:0,blockChance:0,blockAmt:0,magicRes:0,notes:[]};
       list.forEach(({fx, src, lvl}) => {
         if (fx.str) { const v=fxAt(fx.str,lvl); b.str+=v; b.notes.push({src, stat:'力量', v}); }
         if (fx.agi) { const v=fxAt(fx.agi,lvl); b.agi+=v; b.notes.push({src, stat:'敏捷', v}); }
@@ -125,10 +125,13 @@
         if (fx.ias) { const v=fxAt(fx.ias,lvl); b.ias+=v; b.notes.push({src, stat:'攻速%', v}); }
         if (fx.bonusDmg) { const v=fxAt(fx.bonusDmg,lvl); b.bonusDmg+=v; b.notes.push({src, stat:'基礎攻擊', v}); }
         if (fx.asMult) { const v=(typeof fx.asMult==='number')?fx.asMult:fxAt(fx.asMult,lvl); b.asMult *= v; b.notes.push({src, stat:'攻速倍率', v}); }
+        if (fx.iasCap) { b.iasCap = true; b.notes.push({src, stat:'攻速上限', v:400}); }
+        if (fx.batMul) { const v=(typeof fx.batMul==='number')?fx.batMul:fxAt(fx.batMul,lvl); b.batMul = (b.batMul||1)*v; b.notes.push({src, stat:'基礎攻速BAT', v}); }
         if (fx.evasion) { const v=fxAt(fx.evasion,lvl); b.eva=Math.max(b.eva, asRate(v>1?v:v)); b.notes.push({src, stat:'閃避', v}); }
         if (fx.atkPct) { const v=fxAt(fx.atkPct,lvl); b.atkPct+=v; b.notes.push({src, stat:'攻擊力%', v:v}); }
         if (fx.attackBasePct) { const v=fxAt(fx.attackBasePct,lvl); b.attackBasePct+=v; b.notes.push({src, stat:'基礎與主屬攻擊%', v:v*100}); }
         if (fx.targetIasReduction) { const v=fxAt(fx.targetIasReduction,lvl); b.targetIasReduction=Math.max(b.targetIasReduction,v); b.notes.push({src, stat:'目標降攻速%', v}); }
+        if (fx.targetArmorReduction) { const v=fxAt(fx.targetArmorReduction,lvl); b.targetArmorReduction=(b.targetArmorReduction||0)+v; b.notes.push({src, stat:'目標減甲', v}); }
         if (fx.physicalHitPct) b.notes.push({src, stat:'獨立物理附加期望%', v:asRate(fxAt(fx.physicalHitChance||1,lvl))*fxAt(fx.physicalHitPct,lvl)*100});
         if (fx.poisonTruePerSec) { const v=fxAt(fx.poisonTruePerSec,lvl); b.notes.push({src, stat:'慢性毒每秒真傷', v}); }
         if (fx.indepTruePerSec) { const v=fxAt(fx.indepTruePerSec,lvl); b.notes.push({src, stat:'獨立每秒真傷', v}); }
@@ -157,7 +160,7 @@
     }
 
     function heroStats(h, lvl, items, passiveLvl, extra, opponentBonuses){
-      extra = extra || {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,eva:0,atkPct:0,neverMiss:false,notes:[],list:[]};
+      extra = extra || {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,batMul:1,eva:0,atkPct:0,neverMiss:false,notes:[],list:[]};
       const s = Number(h.baseStr) + Number(h.strPerLvl)*Math.max(0, (lvl||1)-1);
       const a = Number(h.baseAgi) + Number(h.agiPerLvl)*Math.max(0, (lvl||1)-1);
       const i = Number(h.baseInt) + Number(h.intPerLvl)*Math.max(0, (lvl||1)-1);
@@ -215,17 +218,19 @@
       let avg = white + green;
       if (extra.atkPct) avg = (white) * (1 + extra.atkPct) + green;
       const targetIasReduction = (opponentBonuses && opponentBonuses.targetIasReduction) || 0;
-      const totalIas = addIas + ta * agiIasRatio - targetIasReduction;
-      const extraIas = targetIasReduction ? Math.max(-80, Math.min(400, totalIas)) : Math.min(400, totalIas);
-      const bat0 = h.bat / (extra.asMult || 1);
-      const speed = Math.min(5, 1 + extraIas/100);
+      let bonusIas = addIas + ta * agiIasRatio - targetIasReduction;
+      if (extra.iasCap) bonusIas = 400;
+      const extraIas = Math.max(-80, Math.min(400, bonusIas));
+      const bat0 = (h.bat / (extra.asMult || 1)) * (extra.batMul || 1);
+      const speed = Math.min(5, Math.max(0.2, 1 + extraIas/100));
       let cd = bat0 / speed;
       let aps = 1/cd;
       const ias = extraIas;
-      const armor = h.baseArmor + ta*AGI_ARMOR + addArmor;
+      const armorShred = (opponentBonuses && opponentBonuses.targetArmorReduction) || 0;
+      const armor = h.baseArmor + ta*AGI_ARMOR + addArmor - armorShred;
       const armorHero = Math.trunc((a||0) * AGI_ARMOR);
       const armorSkill = extra.armor||0;
-      const armorGreen = itemArmor + (itemA + (extra.agi||0))*AGI_ARMOR + kaoArmor;
+      const armorGreen = itemArmor + (itemA + (extra.agi||0))*AGI_ARMOR + kaoArmor - armorShred;
       const hp = h.baseHp + ts*STR_HP + addHp;
       const mp = (h.baseMp||0) + ti*INT_MP + addMp;
       let hpRegen = ts*STR_HPREGEN + addHpR;
@@ -234,7 +239,7 @@
       if ((extra.ls||0) > ls) ls = extra.ls;
       mres += extra.magicRes||0;
       if (spellRed) mres = 1 - (1-mres)*(1-spellRed);
-      return {str:ts,agi:ta,int:ti,strWhite,strGreen,agiWhite,agiGreen,intWhite,intGreen,heroStr:s,heroAgi:a,heroInt:i,skillStr:extra.str||0,skillAgi:extra.agi||0,skillInt:extra.intel||0,white,whiteMin,whiteMax,green,avg,ias,cd,aps,armor,armorHero,armorSkill,armorGreen,itemArmor,hp,mp,hpRegen,mpRegen,eva,mres,ls,primary,primWhite,primGreen,dice,itemNotes,extra,auraBase,auraAdd,commandAura,spellRed,spellRedSrc,skillWhite,itemGreen,attackBase,attackBaseAdd,targetIasReduction,addHp,addMp};
+      return {str:ts,agi:ta,int:ti,strWhite,strGreen,agiWhite,agiGreen,intWhite,intGreen,heroStr:s,heroAgi:a,heroInt:i,skillStr:extra.str||0,skillAgi:extra.agi||0,skillInt:extra.intel||0,white,whiteMin,whiteMax,green,avg,ias,cd,aps,armor,armorHero,armorSkill,armorGreen,itemArmor,hp,mp,hpRegen,mpRegen,eva,mres,ls,primary,primWhite,primGreen,dice,itemNotes,extra,auraBase,auraAdd,commandAura,spellRed,spellRedSrc,skillWhite,itemGreen,attackBase,attackBaseAdd,targetIasReduction,armorShred,addHp,addMp};
     }
 
     function armorRed(armor){
