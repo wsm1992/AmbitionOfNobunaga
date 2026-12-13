@@ -11,8 +11,8 @@
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
-      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000 },
-      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000 },
+      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
+      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
       inspectId: null
     };
     const SAVE_KEY = 'nobunaga-dps-11.2b-v1';
@@ -60,6 +60,7 @@
         locked: (s.locked||[]).slice(0,6),
         smartOn: !!s.smartOn,
         smartGold: s.smartGold|0,
+        smartCpTop: s.smartCpTop|0,
         _skillHero: s._skillHero || s.heroId
       };
     }
@@ -93,6 +94,7 @@
       s.locked = sanitizeHidden(data.locked);
       s.smartOn = !!data.smartOn;
       s.smartGold = Math.max(0, Math.min(60000, Math.round((+data.smartGold || 20000)/100)*100));
+      s.smartCpTop = Math.max(1, Math.min(142, +data.smartCpTop || 70));
       s.skillOn = (data.skillOn && typeof data.skillOn==='object') ? Object.assign({}, data.skillOn) : {};
       s.skillLvl = (data.skillLvl && typeof data.skillLvl==='object') ? Object.assign({}, data.skillLvl) : {};
       s.yellow = (data.yellow == null) ? null : Math.max(0, Math.min(9, data.yellow|0));
@@ -716,16 +718,12 @@
       state[side].smartGold = g;
       if (sl) sl.value = g;
       if (lab) lab.textContent = String(g);
-      const locked = ensureLocked(side);
-      const hid = state[side].hidden || [];
-      let lockGold = 0;
-      for (let i=0;i<6;i++) if (locked[i] && state[side].slots[i] && !hid[i] && ITEMS[state[side].slots[i]]) lockGold += ITEMS[state[side].slots[i]].price||0;
-      if (note) {
-        const left = g - lockGold;
-        note.textContent = left < 0
-          ? ('鎖定裝備已用 '+lockGold+' 金，超過上限；未鎖欄會留空。')
-          : ('鎖定已用 '+lockGold+' 金，剩餘 '+left+' 金填未鎖欄。');
-      }
+      const topEl = $(pre+'-smart-cp');
+      let top = Math.max(1, Math.min(142, +state[side].smartCpTop || 70));
+      state[side].smartCpTop = top;
+      if (topEl) topEl.value = top;
+      const openN = ensureLocked(side).filter(x => !x).length;
+      if (note) note.textContent = '未鎖 '+openN+' 欄預算 '+g+' 金；每格取 CP 前 '+top+'（鎖定另計）。';
     }
     function toggleSmart(side){
       const pre = side==='attacker' ? 'atk' : 'def';
@@ -733,6 +731,18 @@
       state[side].smartOn = !!(on && on.checked);
       if (state[side].smartOn) smartOptimize(side);
       else { syncSmartUi(side); saveSetup(); }
+    }
+    function onSmartCpInput(side){
+      const pre = side==='attacker' ? 'atk' : 'def';
+      const el = $(pre+'-smart-cp');
+      let v = Math.round(+el.value || 70);
+      v = Math.max(1, Math.min(142, v));
+      el.value = v;
+      state[side].smartCpTop = v;
+      syncSmartUi(side);
+      if (!state[side].smartOn) { saveSetup(); return; }
+      clearTimeout(smartTimer);
+      smartTimer = setTimeout(() => smartOptimize(side), 140);
     }
     function onSmartGoldInput(side){
       const pre = side==='attacker' ? 'atk' : 'def';
@@ -760,15 +770,11 @@
       const locked = ensureLocked(side).slice();
       const hid = (state[side].hidden || [false,false,false,false,false,false]).slice();
       const slots = state[side].slots.slice();
-      let spent = 0;
-      for (let i=0;i<6;i++){
-        if (locked[i] && slots[i] && !hid[i] && ITEMS[slots[i]]) spent += ITEMS[slots[i]].price||0;
-      }
-      let gold = Math.max(0, (state[side].smartGold|0) - spent);
+      let gold = Math.max(0, state[side].smartGold|0);
       const open = [];
       for (let i=0;i<6;i++) if (!locked[i]) { open.push(i); slots[i]=null; hid[i]=false; }
       const catalog = Object.values(ITEMS).filter(it => it && (it.price|0) > 0);
-      const SMART_CP_TOP = 30;
+      const SMART_CP_TOP = Math.max(1, Math.min(142, +state[side].smartCpTop || 70));
       for (const i of open){
         slots[i] = null;
         const base = scoreLoadout(side, slots, hid);

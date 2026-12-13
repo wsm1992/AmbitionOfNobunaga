@@ -468,10 +468,12 @@
                 <input id="atk-smart-on" type="checkbox" onchange="toggleSmart('attacker')" class="accent-amber-400">
                 智能出裝（未鎖欄 DPS 最大）
               </label>
-              <label class="block text-[11px] text-gray-400 flex justify-between"><span>總金額上限</span>
+              <label class="block text-[11px] text-gray-400 flex justify-between"><span>未鎖欄金額</span>
                 <span class="font-mono-num text-amber-300"><span id="atk-smart-gold-val">20000</span> 金</span></label>
               <input id="atk-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('attacker')" class="w-full accent-amber-400 cursor-pointer">
-              <p id="atk-smart-note" class="text-[10px] text-gray-500">每格重算 CP，只喺可負擔前 30 揀；可重複。鎖定欄保留。</p>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>CP 取前幾件</span>
+                <input id="atk-smart-cp" type="number" min="1" max="142" value="70" onchange="onSmartCpInput('attacker')" class="w-16 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-amber-300 text-right"></label>
+              <p id="atk-smart-note" class="text-[10px] text-gray-500">每格重算 CP；可重複。鎖定欄保留。</p>
             </div>
             <div id="attacker-slots" class="loadout-grid"></div>
           </div>
@@ -615,10 +617,12 @@
                 <input id="def-smart-on" type="checkbox" onchange="toggleSmart('defender')" class="accent-sky-400">
                 智能出裝（未鎖欄，令來攻 DPS 最低）
               </label>
-              <label class="block text-[11px] text-gray-400 flex justify-between"><span>總金額上限</span>
+              <label class="block text-[11px] text-gray-400 flex justify-between"><span>未鎖欄金額</span>
                 <span class="font-mono-num text-sky-300"><span id="def-smart-gold-val">20000</span> 金</span></label>
               <input id="def-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('defender')" class="w-full accent-sky-400 cursor-pointer">
-              <p id="def-smart-note" class="text-[10px] text-gray-500">每格重算 CP，只喺可負擔前 30 揀；可重複。鎖定欄保留。</p>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>CP 取前幾件</span>
+                <input id="def-smart-cp" type="number" min="1" max="142" value="70" onchange="onSmartCpInput('defender')" class="w-16 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-sky-300 text-right"></label>
+              <p id="def-smart-note" class="text-[10px] text-gray-500">每格重算 CP；可重複。鎖定欄保留。</p>
             </div>
             <div id="defender-slots" class="loadout-grid"></div>
           </div>
