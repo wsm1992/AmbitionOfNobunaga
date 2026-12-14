@@ -201,8 +201,8 @@
     "critMult": 0,
     "bashChance": 0,
     "bashDmg": 0,
-    "blockChance": 1,
-    "blockAmt": 300
+    "blockChance": 0.5,
+    "blockAmt": 80
   },
   "guamian": {
     "id": "guamian",
@@ -230,7 +230,7 @@
     "bashChance": 0,
     "bashDmg": 0,
     "blockChance": 0.5,
-    "blockAmt": 180
+    "blockAmt": 80
   },
   "zhenzhi": {
     "id": "zhenzhi",
@@ -735,7 +735,7 @@
     "bashChance": 0,
     "bashDmg": 0,
     "blockChance": 0.2,
-    "blockAmt": 9999
+    "blockAmt": 99999
   },
   "changchuan": {
     "id": "changchuan",
@@ -2030,7 +2030,7 @@
     "bashChance": 0,
     "bashDmg": 0,
     "blockChance": 0.5,
-    "blockAmt": 180
+    "blockAmt": 80
   },
   "kuangbao": {
     "id": "kuangbao",
@@ -2208,8 +2208,8 @@
     "critMult": 0,
     "bashChance": 0,
     "bashDmg": 0,
-    "blockChance": 0.7,
-    "blockAmt": 220
+    "blockChance": 0.5,
+    "blockAmt": 80
   },
   "jingang": {
     "id": "jingang",
@@ -2640,7 +2640,7 @@
     "evasion": 0,
     "magicRes": 0,
     "orbMagic": 0,
-    "orbChance": 0.1,
+    "orbChance": 0.078,
     "orbDmg": 300,
     "orbAoe": 200,
     "isOrb": true,

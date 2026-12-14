@@ -22,6 +22,29 @@
 
     function asRate(v){ if (v==null || v===0) return 0; return v > 1 ? v/100 : v; }
 
+    const PRD_TABLE = [
+      [5,0.00380,5.0,264], [10,0.01475,10.0,68], [15,0.03221,15.0,32],
+      [20,0.05570,20.0,18], [25,0.08475,24.9,12], [30,0.11895,29.9,9],
+      [35,0.14628,33.6,7], [40,0.18128,37.7,6], [45,0.21867,41.8,5],
+      [50,0.25701,45.7,4], [55,0.29509,49.3,4], [60,0.33324,53.0,4],
+      [65,0.38109,56.6,3], [70,0.42448,60.1,3], [75,0.46134,63.2,3],
+      [80,0.50276,66.7,2], [85,0.57910,70.3,2], [90,0.67068,75.0,2],
+      [95,0.77041,81.3,2]
+    ];
+
+    function prdCategory(value){
+      return Math.round(Math.max(0, Math.min(1, asRate(value))) * 20 + 1e-10) * 5;
+    }
+
+    function prdRate(value){
+      const category = prdCategory(value);
+      return category === 0 ? 0 : category === 100 ? 1 : PRD_TABLE[category / 5 - 1][2] / 100;
+    }
+
+    function procProbability(value){
+      return {rawChance:Math.max(0, Math.min(1, asRate(value))), chance:prdRate(value)};
+    }
+
     function fxAt(arr, lvl){
       if (arr==null || arr===false) return 0;
       if (typeof arr === 'number' || typeof arr === 'boolean') return arr;
@@ -115,7 +138,7 @@
 
     function collectHeroBonuses(h, side){
       const list = appliedSkills(h, side);
-      const b = {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,batMul:1,iasCap:false,eva:0,atkPct:0,attackBasePct:0,targetIasReduction:0,targetArmorReduction:0,neverMiss:false,ls:0,blockChance:0,blockAmt:0,magicRes:0,notes:[]};
+      const b = {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,batMul:1,iasCap:false,eva:0,atkPct:0,attackBasePct:0,targetIasReduction:0,targetArmorReduction:0,neverMiss:false,ls:0,blockSources:[],magicRes:0,notes:[]};
       list.forEach(({fx, src, lvl}) => {
         if (fx.str) { const v=fxAt(fx.str,lvl); b.str+=v; b.notes.push({src, stat:'力量', v}); }
         if (fx.agi) { const v=fxAt(fx.agi,lvl); b.agi+=v; b.notes.push({src, stat:'敏捷', v}); }
@@ -127,18 +150,18 @@
         if (fx.asMult) { const v=(typeof fx.asMult==='number')?fx.asMult:fxAt(fx.asMult,lvl); b.asMult *= v; b.notes.push({src, stat:'攻速倍率', v}); }
         if (fx.iasCap) { b.iasCap = true; b.notes.push({src, stat:'攻速上限', v:400}); }
         if (fx.batMul) { const v=(typeof fx.batMul==='number')?fx.batMul:fxAt(fx.batMul,lvl); b.batMul = (b.batMul||1)*v; b.notes.push({src, stat:'基礎攻速BAT', v}); }
-        if (fx.evasion) { const v=fxAt(fx.evasion,lvl); b.eva=Math.max(b.eva, asRate(v>1?v:v)); b.notes.push({src, stat:'閃避', v}); }
+        if (fx.evasion) { const v=fxAt(fx.evasion,lvl); b.eva=Math.max(b.eva, asRate(v)); b.notes.push({src, stat:'閃避', v}); }
         if (fx.atkPct) { const v=fxAt(fx.atkPct,lvl); b.atkPct+=v; b.notes.push({src, stat:'攻擊力%', v:v}); }
         if (fx.attackBasePct) { const v=fxAt(fx.attackBasePct,lvl); b.attackBasePct+=v; b.notes.push({src, stat:'基礎與主屬攻擊%', v:v*100}); }
         if (fx.targetIasReduction) { const v=fxAt(fx.targetIasReduction,lvl); b.targetIasReduction=Math.max(b.targetIasReduction,v); b.notes.push({src, stat:'目標降攻速%', v}); }
         if (fx.targetArmorReduction) { const v=fxAt(fx.targetArmorReduction,lvl); b.targetArmorReduction=(b.targetArmorReduction||0)+v; b.notes.push({src, stat:'目標減甲', v}); }
-        if (fx.physicalHitPct) b.notes.push({src, stat:'獨立物理附加期望%', v:asRate(fxAt(fx.physicalHitChance||1,lvl))*fxAt(fx.physicalHitPct,lvl)*100});
+        if (fx.physicalHitPct) b.notes.push({src, stat:'獨立物理附加期望%', v:prdRate(fxAt(fx.physicalHitChance==null?1:fx.physicalHitChance,lvl))*fxAt(fx.physicalHitPct,lvl)*100});
         if (fx.poisonTruePerSec) { const v=fxAt(fx.poisonTruePerSec,lvl); b.notes.push({src, stat:'慢性毒每秒真傷', v}); }
         if (fx.indepTruePerSec) { const v=fxAt(fx.indepTruePerSec,lvl); b.notes.push({src, stat:'獨立每秒真傷', v}); }
         if (fx.indepMagicPerSec) { const v=fxAt(fx.indepMagicPerSec,lvl); b.notes.push({src, stat:'獨立每秒法術', v}); }
         if (fx.trueHitDmg) { const v=fxAt(fx.trueHitDmg,lvl); b.notes.push({src, stat:'每擊真傷', v}); }
         if (fx.lifesteal) { const v=fxAt(fx.lifesteal,lvl); if (v>b.ls) b.ls=v; }
-        if (fx.blockAmt) { b.blockAmt=Math.max(b.blockAmt, fxAt(fx.blockAmt,lvl)); b.blockChance=Math.max(b.blockChance, asRate(fxAt(fx.blockChance||[1],lvl))); }
+        if (fx.blockAmt) b.blockSources.push({name:src, amount:fxAt(fx.blockAmt,lvl), ...procProbability(fxAt(fx.blockChance==null?1:fx.blockChance,lvl))});
         if (fx.magicRes) { b.magicRes+=fxAt(fx.magicRes,lvl); }
         if (fx.neverMiss) b.neverMiss = true;
       });
@@ -159,12 +182,13 @@
       return { ...b, list };
     }
 
-    function heroStats(h, lvl, items, passiveLvl, extra, opponentBonuses){
+    function heroStats(h, lvl, items, passiveLvl, extra, opponentBonuses, agilityRatio){
+      if (agilityRatio == null) agilityRatio = agiIasRatio;
       extra = extra || {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,batMul:1,eva:0,atkPct:0,neverMiss:false,notes:[],list:[]};
       const s = Number(h.baseStr) + Number(h.strPerLvl)*Math.max(0, (lvl||1)-1);
       const a = Number(h.baseAgi) + Number(h.agiPerLvl)*Math.max(0, (lvl||1)-1);
       const i = Number(h.baseInt) + Number(h.intPerLvl)*Math.max(0, (lvl||1)-1);
-      let addS=extra.str, addA=extra.agi, addI=extra.intel, addDmg=0, addIas=extra.ias, addArmor=extra.armor, addHp=extra.hp, addMp=extra.mp||0, addHpR=extra.hpRegen||0, addMpR=extra.mpRegen||0, ls=0, eva=extra.eva||0, mres=h.baseMagicRes;
+      let addS=extra.str, addA=extra.agi, addI=extra.intel, addDmg=0, addIas=extra.ias, addArmor=extra.armor, addHp=extra.hp, addMp=extra.mp||0, addHpR=extra.hpRegen||0, addMpR=extra.mpRegen||0, ls=0, eva=asRate(extra.eva||0), mres=h.baseMagicRes;
       let itemS=0, itemA=0, itemI=0, itemArmor=0;
       const itemNotes = [];
       let spellRed=0, spellRedSrc='';
@@ -186,14 +210,14 @@
         addHpR += it.hpRegen||0;
         addMpR += it.mpRegen||0;
         if ((it.lifesteal||0) > ls) ls = it.lifesteal;
-        eva = Math.max(eva, it.evasion||0);
+        eva = Math.max(eva, asRate(it.evasion||0));
         mres += it.magicRes||0;
         if (it.spellRed) { spellRed = it.spellRed; spellRedSrc = it.name; }
         if (it.commandAura) commandAura = it.commandAura; // 多把正宗不疊，仍只 20%
         itemNotes.push(it.name);
       });
       if (h.ias && passiveLvl>0) addIas += h.ias[passiveLvl-1]||0;
-      if (h.evasion && passiveLvl>0) eva = Math.max(eva, h.evasion[passiveLvl-1]||0);
+      if (h.evasion && passiveLvl>0) eva = Math.max(eva, asRate(h.evasion[passiveLvl-1]||0));
       const kaoArmor = extra.kaoshangArmor||0;
       addArmor += kaoArmor;
       const yAdd = extra.yellowAdd || 0;
@@ -218,7 +242,7 @@
       let avg = white + green;
       if (extra.atkPct) avg = (white) * (1 + extra.atkPct) + green;
       const targetIasReduction = (opponentBonuses && opponentBonuses.targetIasReduction) || 0;
-      let bonusIas = addIas + ta * agiIasRatio - targetIasReduction;
+      let bonusIas = addIas + ta * agilityRatio - targetIasReduction;
       if (extra.iasCap) bonusIas = 400;
       const extraIas = Math.max(-80, Math.min(400, bonusIas));
       const bat0 = (h.bat / (extra.asMult || 1)) * (extra.batMul || 1);
@@ -239,7 +263,7 @@
       if ((extra.ls||0) > ls) ls = extra.ls;
       mres += extra.magicRes||0;
       if (spellRed) mres = 1 - (1-mres)*(1-spellRed);
-      return {str:ts,agi:ta,int:ti,strWhite,strGreen,agiWhite,agiGreen,intWhite,intGreen,heroStr:s,heroAgi:a,heroInt:i,skillStr:extra.str||0,skillAgi:extra.agi||0,skillInt:extra.intel||0,white,whiteMin,whiteMax,green,avg,ias,cd,aps,armor,armorHero,armorSkill,armorGreen,itemArmor,hp,mp,hpRegen,mpRegen,eva,mres,ls,primary,primWhite,primGreen,dice,itemNotes,extra,auraBase,auraAdd,commandAura,spellRed,spellRedSrc,skillWhite,itemGreen,attackBase,attackBaseAdd,targetIasReduction,armorShred,addHp,addMp};
+      return {str:ts,agi:ta,int:ti,strWhite,strGreen,agiWhite,agiGreen,intWhite,intGreen,heroStr:s,heroAgi:a,heroInt:i,skillStr:extra.str||0,skillAgi:extra.agi||0,skillInt:extra.intel||0,white,whiteMin,whiteMax,green,avg,ias,cd,aps,armor,armorHero,armorSkill,armorGreen,itemArmor,hp,mp,hpRegen,mpRegen,rawEva:eva,eva:prdRate(eva),mres,ls,primary,primWhite,primGreen,dice,itemNotes,extra,auraBase,auraAdd,commandAura,spellRed,spellRedSrc,skillWhite,itemGreen,attackBase,attackBaseAdd,targetIasReduction,armorShred,addHp,addMp};
     }
 
     function armorRed(armor){
@@ -249,27 +273,29 @@
     function acquireStream(h, items, pLvl, timing, applied){
       const hero = [];
       (applied||[]).forEach(({lvl, fx, src:name}) => {
-        if (fx.critChance) hero.push({kind:'crit', name, chance: asRate(fxAt(fx.critChance, lvl)), mult: fxAt(fx.critMult, lvl)||2, trueDmg: fx.trueDmg ? fxAt(fx.trueDmg, lvl) : 0});
-        if (fx.bashChance) hero.push({kind:'bash', name, chance: asRate(fxAt(fx.bashChance, lvl)), dmg: fxAt(fx.bashDmg, lvl)||0});
+        if (fx.critChance) hero.push({kind:'crit', name, ...procProbability(fxAt(fx.critChance, lvl)), mult: fxAt(fx.critMult, lvl)||2, trueDmg: fx.trueDmg ? fxAt(fx.trueDmg, lvl) : 0});
+        if (fx.bashChance) hero.push({kind:'bash', name, ...procProbability(fxAt(fx.bashChance, lvl)), dmg: fxAt(fx.bashDmg, lvl)||0});
         if (fx.poisonTruePerSec) hero.push({kind:'poison', name, dps: fxAt(fx.poisonTruePerSec, lvl)});
       });
       if (h.crit && pLvl>0 && !hero.some(x=>x.kind==='crit')) {
-        hero.push({kind:'crit', name:h.passiveName+' Lv'+pLvl, chance:h.crit[pLvl-1].chance, mult:h.crit[pLvl-1].mult, trueDmg:0});
+        hero.push({kind:'crit', name:h.passiveName+' Lv'+pLvl, ...procProbability(h.crit[pLvl-1].chance), mult:h.crit[pLvl-1].mult, trueDmg:0});
       }
       if (h.bash && pLvl>0 && !hero.some(x=>x.kind==='bash')) {
-        hero.push({kind:'bash', name:h.passiveName+' Lv'+pLvl, chance:h.bash[pLvl-1].chance, dmg:h.bash[pLvl-1].dmg});
+        hero.push({kind:'bash', name:h.passiveName+' Lv'+pLvl, ...procProbability(h.bash[pLvl-1].chance), dmg:h.bash[pLvl-1].dmg});
       }
       const its = [];
       items.filter(Boolean).forEach(it => {
-        if (it.critChance>0) its.push({kind:'crit', name:it.name, chance:it.critChance, mult:it.critMult, trueDmg:0});
-        if (it.bashChance>0) its.push({kind:'bash', name:it.name, chance:it.bashChance, dmg:it.bashDmg||0});
+        if (it.critChance>0) its.push({kind:'crit', name:it.name, ...procProbability(it.critChance), mult:it.critMult, trueDmg:0});
+        if (it.bashChance>0) its.push({kind:'bash', name:it.name, ...procProbability(it.bashChance), dmg:it.bashDmg||0});
         if (it.poisonTruePerSec) its.push({kind:'poison', name:it.name, dps: it.poisonTruePerSec});
       });
       return timing==='late' ? its.concat(hero) : hero.concat(its);
     }
 
-    function pickChronicPoison(stream){
+    function pickChronicPoison(stream, applied){
       const list = (stream||[]).filter(x => x.kind==='poison');
+      const suppressor = (applied||[]).find(effect => effect.fx.suppressesChronicPoison);
+      if (suppressor) return {src:null, dps:0, list, suppressedBy:suppressor.src};
       if (!list.length) return {src:null, dps:0, list};
       const last = list[list.length-1];
       return {src:last, dps:last.dps||0, list};
@@ -292,10 +318,11 @@
           notes.push({src, kind:'magicPerSec', v, after});
         }
         if (fx.trueHitDmg) {
-          const ch = asRate(fxAt(fx.trueHitChance||1, lvl));
+          const probability = procProbability(fxAt(fx.trueHitChance==null?1:fx.trueHitChance, lvl));
+          const ch = probability.chance;
           const v = fxAt(fx.trueHitDmg, lvl);
           trueHit += ch * v;
-          notes.push({src, kind:'trueHit', v, ch});
+          notes.push({src, kind:'trueHit', v, ch, ...probability});
         }
       });
       return {truePerSec, magicPerSec, trueHit, trueHitDps: trueHit * (aps||0) * (hit==null?1:hit), notes};
@@ -333,45 +360,56 @@
         const earlierCrits = stream.slice(0, idx).filter(x => x.kind==='crit');
         const cover = 1 - laterCrits.reduce((p,c)=>p*(1-c.chance), 1);
         const p = ev.chance * (1-cover);
-        bashes.push({name:ev.name, chance:ev.chance, dmg:ev.dmg, effective:p, cover, laterCrits, earlierCrits});
+        bashes.push({...ev, effective:p, cover, laterCrits, earlierCrits});
       });
       const e = bashes.reduce((s,b)=> s + b.effective * b.dmg, 0);
       return {list: bashes, e};
     }
 
+    function itemOrbDamage(it){
+      const direct = Array.isArray(it.orbDmg) ? it.orbDmg[it.orbDmg.length-1] : (it.orbDmg || it.orbMagic || 0);
+      return direct + (it.orbAoe || 0);
+    }
+
     function collectOrbSources(aItems, applied){
       const list = [];
       aItems.filter(Boolean).forEach(it => {
-        if (it.isOrb || it.orbDmg || it.orbMagic) {
-          const dmg = Array.isArray(it.orbDmg) ? it.orbDmg[it.orbDmg.length-1] : (it.orbDmg || it.orbMagic || 0);
-          list.push({name: it.name, kind:'item', chance: asRate(it.orbChance==null?1:it.orbChance), dmg});
+        if (it.isOrb || it.orbDmg || it.orbMagic || it.orbAoe) {
+          const dmg = itemOrbDamage(it);
+          list.push({id:it.id, name: it.name, kind:'item', ...procProbability(it.orbChance==null?1:it.orbChance), dmg});
         }
       });
       (applied||[]).forEach(({fx, src, lvl}) => {
         if (!fx || (fx.orbDmg==null && fx.orbChance==null)) return;
-        list.push({name: src, kind:'skill', chance: asRate(fxAt(fx.orbChance==null?1:fx.orbChance, lvl)), dmg: fxAt(fx.orbDmg, lvl)});
+        list.push({name: src, kind:'skill', overrides:fx.orbOverrides||[], ...procProbability(fxAt(fx.orbChance==null?1:fx.orbChance, lvl)), dmg: fxAt(fx.orbDmg, lvl)});
       });
       return list;
     }
 
-    function pickOrb(sources, side){
+    function forcedOrb(sources){
+      return sources.find(source => (source.overrides||[]).some(id => sources.some(target => target.id===id))) || null;
+    }
+
+    function pickOrb(sources, side, selection){
       if (!sources.length) return null;
+      const forced = forcedOrb(sources);
+      if (forced) return forced;
       side = side || 'attacker';
-      let i = (state[side] && state[side].orbPick)|0;
-      if (i<0 || i>=sources.length) i = 0;
-      return sources[i];
+      let index = selection == null ? ((state[side] && state[side].orbPick)|0) : (selection|0);
+      if (index<0 || index>=sources.length) index = 0;
+      return sources[index];
     }
 
     function collectCleaves(aItems, applied){
       const list = [];
       aItems.filter(Boolean).forEach(it => {
         if (it.cleaveDmg || it.cleaveChance) {
-          list.push({name: it.name, chance: asRate(it.cleaveChance||1), dmg: it.cleaveDmg||0});
+          list.push({name: it.name, ...procProbability(it.cleaveChance==null?1:it.cleaveChance), dmg: it.cleaveDmg||0});
         }
       });
       (applied||[]).forEach(({fx, src, lvl}) => {
         if (!fx || fx.cleaveDmg==null) return;
-        list.push({name: src, chance: asRate(fxAt(fx.cleaveChance||[1], lvl)), dmg: fxAt(fx.cleaveDmg, lvl)});
+        list.push({name: src, ...procProbability(fxAt(fx.cleaveChance==null?1:fx.cleaveChance, lvl)), dmg: fxAt(fx.cleaveDmg, lvl)});
       });
       return list;
     }
@@ -384,67 +422,83 @@
     function collectPhysicalHits(attack, applied){
       const list = (applied||[]).filter(effect => effect.fx.physicalHitPct).map(effect => ({
         name:effect.src,
-        chance:asRate(fxAt(effect.fx.physicalHitChance||1, effect.lvl)),
+        ...procProbability(fxAt(effect.fx.physicalHitChance==null?1:effect.fx.physicalHitChance, effect.lvl)),
         pct:fxAt(effect.fx.physicalHitPct, effect.lvl),
         dmg:attack * fxAt(effect.fx.physicalHitPct, effect.lvl)
       }));
       return {list, e:list.reduce((total, effect) => total + effect.chance * effect.dmg, 0)};
     }
 
-    function blockPhysicalHit(baseHit, items, bonuses, physicalHits){
-      const groups = {};
-      (items||[]).filter(Boolean).forEach(item => {
-        if (!item.blockAmt || !item.blockChance) return;
-        const key = String(item.blockAmt);
-        (groups[key] = groups[key] || []).push(item);
-      });
-      if (bonuses && bonuses.blockAmt) {
-        const key = String(bonuses.blockAmt);
-        (groups[key] = groups[key] || []).push({name:'英雄格擋', blockChance:bonuses.blockChance||1, blockAmt:bonuses.blockAmt});
-      }
-      const blocks = Object.keys(groups).sort((left, right) => (+right)-(+left)).map(key => ({
-        amount:+key,
-        chance:1 - groups[key].reduce((probability, item) => probability*(1-item.blockChance), 1),
-        names:groups[key].map(item => item.name).join('+')
+    function blockPhysicalHit(baseHit, items, bonuses, physicalHits, timing){
+      const hero = (bonuses && bonuses.blockSources) || [];
+      const equipment = (items||[]).filter(item => item && item.blockAmt && item.blockChance).map(item => ({
+        name:item.name, amount:item.blockAmt, ...procProbability(item.blockChance)
       }));
-      const applyBlock = damage => blocks.reduce((remaining, block) =>
-        remaining*(1-block.chance) + Math.max(0, remaining-block.amount)*block.chance, damage);
+      const sources = timing==='late' ? equipment.concat(hero) : hero.concat(equipment);
+      const blocks = sources.map(source => ({...source, effective:0}));
+      let none = 1;
+      for (let index=blocks.length-1; index>=0; index--) {
+        blocks[index].effective = blocks[index].chance * none;
+        none *= 1 - blocks[index].chance;
+      }
+      const applyBlock = damage => none * damage + blocks.reduce((total, block) =>
+        total + block.effective * Math.max(0, damage-block.amount), 0);
       const list = (physicalHits||[]).map(effect => ({...effect, after:applyBlock(effect.dmg)}));
       const physicalHitAfter = list.reduce((total, effect) => total + effect.chance*effect.after, 0);
       return {
         dmg:applyBlock(baseHit) + physicalHitAfter,
-        notes:blocks.map(block => block.names+' 聯集'+(block.chance*100).toFixed(1)+'%擋'+block.amount),
+        notes:blocks.map(block => block.name+' 原始 '+(block.rawChance*100).toFixed(1)+'%（期望 '+(block.chance*100).toFixed(1)+'%） 有效 '+(block.effective*100).toFixed(1)+'%抵銷'+block.amount+'點'),
+        blocks,
+        none,
         physicalHits:list,
         physicalHitAfter
       };
     }
 
-    function computeTotalDps(aItems, dItems, atkSide, defSide){
+    function createCombatSnapshot(atkSide, defSide){
       atkSide = atkSide || 'attacker';
       defSide = defSide || 'defender';
-      const ah = resolveHero(atkSide);
+      const attacker = resolveHero(atkSide);
+      const defender = resolveHero(defSide);
+      return {
+        attacker, defender,
+        attackerLevel:state[atkSide].lvl, defenderLevel:state[defSide].lvl,
+        attackerBonuses:attacker ? collectHeroBonuses(attacker, atkSide) : null,
+        defenderBonuses:defender ? collectHeroBonuses(defender, defSide) : null,
+        attackerTiming:state[atkSide].timing || 'early',
+        defenderTiming:state[defSide].timing || 'early',
+        orbSelection:state[atkSide].orbPick|0,
+        agilityRatio:agiIasRatio,
+        dummy:defender ? null : dummyStats()
+      };
+    }
+    function computeTotalDps(aItems, dItems, atkSide, defSide){
+      return evaluateCombatDps(createCombatSnapshot(atkSide, defSide), aItems, dItems);
+    }
+    function evaluateCombatDps(context, aItems, dItems){
+      const ah = context.attacker;
       if (!ah) return 0;
-      const dh = resolveHero(defSide);
-      const aBon = collectHeroBonuses(ah, atkSide);
-      const dBon = dh ? collectHeroBonuses(dh, defSide) : null;
-      const ast = heroStats(ah, state[atkSide].lvl, aItems, 0, aBon, dBon);
-      const dst = dh ? heroStats(dh, state[defSide].lvl, dItems, 0, dBon, aBon) : dummyStats();
-      const stream = acquireStream(ah, aItems, 0, state[atkSide].timing || 'early', aBon.list);
-      const poisonPack = pickChronicPoison(stream);
+      const dh = context.defender;
+      const aBon = context.attackerBonuses;
+      const dBon = context.defenderBonuses;
+      const ast = heroStats(ah, context.attackerLevel, aItems, 0, aBon, dBon, context.agilityRatio);
+      const dst = dh ? heroStats(dh, context.defenderLevel, dItems, 0, dBon, aBon, context.agilityRatio) : context.dummy;
+      const stream = acquireStream(ah, aItems, 0, context.attackerTiming, aBon.list);
+      const poisonPack = pickChronicPoison(stream, aBon.list);
       const crits = stream.filter(x => x.kind==='crit');
       const cex = expectedCritMult(crits);
       const bashE = expectedBash(stream).e;
       const trueE = crits.reduce((s,c)=> s + (c.trueDmg||0)*(c.chance||0), 0);
       const onHitE = (aBon.list||[]).reduce((s,a)=>{
         if (!a.fx.onHitDmg || a.fx.trueHitDmg || a.fx.indepTruePerSec || a.fx.indepMagicPerSec || a.fx.poisonTruePerSec) return s;
-        const ch = asRate(fxAt(a.fx.onHitChance||[1], a.lvl));
+        const ch = prdRate(fxAt(a.fx.onHitChance==null?1:a.fx.onHitChance, a.lvl));
         return s + ch * fxAt(a.fx.onHitDmg, a.lvl);
       }, 0);
       const physRed = armorRed(dst.armor);
       const hit = aBon.neverMiss ? 1 : (1 - Math.max(0, Math.min(0.95, dst.eva||0)));
       const orbSources = collectOrbSources(aItems, aBon.list);
       const lsCoverOrb = (ast.ls||0) > 0;
-      let orb = lsCoverOrb ? null : pickOrb(orbSources, atkSide);
+      const orb = lsCoverOrb ? null : pickOrb(orbSources, null, context.orbSelection);
       const orbChance = orb ? orb.chance : 0;
       const orbDmg = orb ? orb.dmg : 0;
       const orbActual = orbChance * (1-(cex.chance||0));
@@ -452,7 +506,7 @@
       const cleavePack = expectedCleave(collectCleaves(aItems, aBon.list));
       const physicalHitPack = collectPhysicalHits(ast.avg, aBon.list);
       const baseHit = ast.avg * cex.mult + bashE + trueE + onHitE;
-      const blockedHit = blockPhysicalHit(baseHit, dItems, dBon, physicalHitPack.list);
+      const blockedHit = blockPhysicalHit(baseHit, dItems, dBon, physicalHitPack.list, context.defenderTiming);
       const physAfter = blockedHit.dmg * (1-physRed) * hit;
       const magicAfter = (magicPerHit + cleavePack.e) * (1-(dst.mres||0)) * hit;
       const dots = collectIndependentDots(aBon.list, dst.mres, ast.aps, hit);

@@ -108,6 +108,7 @@
     .base-pill[data-base="擴散"] { background: #b45309; color: #fffbeb; }
     .base-pill[data-base="硬化外皮"] { background: #475569; color: #f1f5f9; }
     .slot-meta { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+    .item-fx { line-height: 1.65; overflow-wrap: anywhere; }
     .slot-cp { font-size: 11px; margin-top: 3px; }
     .slot-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 6px; font-size: 11px; margin-top: 3px; }
     .slot-value > span { color: #9ca3af; }
@@ -465,16 +466,24 @@
             <p id="atk-cp-help" class="text-xs text-amber-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
             <div class="mb-3 p-2.5 rounded-lg bg-[#12141a] border border-gray-800 space-y-1.5">
-              <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-                <input id="atk-smart-on" type="checkbox" onchange="toggleSmart('attacker')" class="accent-amber-400">
-                智能出裝（未鎖欄 DPS 最大）
-              </label>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                  <input id="atk-smart-on" type="checkbox" onchange="toggleSmart('attacker')" class="accent-amber-400">
+                  智能出裝（未鎖欄 DPS 最大）
+                </label>
+                <button type="button" id="atk-lock-shoes-water" onclick="lockShoesAndMagicWater('attacker')" class="min-h-11 px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 hover:bg-amber-500/25" title="第5格放入百里長靴、第6格放入抗魔法藥劑，並鎖定及顯示這兩格">鎖定鞋和魔水</button>
+              </div>
               <label class="block text-[11px] text-gray-400 flex justify-between"><span>未鎖欄金額</span>
                 <span class="font-mono-num text-amber-300"><span id="atk-smart-gold-val">20000</span> 金</span></label>
               <input id="atk-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('attacker')" class="w-full accent-amber-400 cursor-pointer">
-              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>CP 取前幾件</span>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>快速搜尋：性價比候選數</span>
                 <input id="atk-smart-cp" type="number" min="1" max="142" value="70" onchange="onSmartCpInput('attacker')" class="w-16 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-amber-300 text-right"></label>
-              <p id="atk-smart-note" class="text-[10px] text-gray-500">每格重算 CP；可重複。鎖定欄保留。</p>
+              <p id="atk-smart-note" class="text-[10px] text-gray-500">快速搜尋限制候選；完整搜尋考慮全部裝備。可重複，鎖定欄保留。</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <p id="atk-smart-status" role="status" class="flex-1 text-[11px] text-amber-200">尚未搜尋</p>
+                <button type="button" id="atk-smart-stop" onclick="stopSmartSearch('attacker')" disabled class="min-h-11 px-2 rounded bg-gray-800 text-xs text-gray-300 disabled:opacity-30">停止</button>
+                <button type="button" id="atk-smart-restart" onclick="smartOptimize('attacker')" disabled class="min-h-11 px-2 rounded bg-gray-800 text-xs text-gray-300 disabled:opacity-30">重新搜尋</button>
+              </div>
             </div>
             <div id="attacker-slots" class="loadout-grid"></div>
           </div>
@@ -489,6 +498,8 @@
                 <div class="text-gray-400 text-[11px]">總攻擊力（白字＋綠字）</div>
                 <div class="font-mono-num font-bold mt-0.5"><span id="atk-base-dmg" class="text-red-300">0</span> <span class="text-emerald-400" id="atk-bonus-dmg">+0</span></div>
                 <div class="text-[10px] text-gray-500 font-mono-num">平均單下: <span id="atk-avg-dmg">0</span></div>
+                <div class="text-[11px] text-sky-300 font-mono-num mt-0.5" title="每次普攻的法球＋粉碎波期望傷害，已計入 PRD、暴擊抑制與法球覆蓋；不含每秒持續傷害">平均魔法攻擊: <span id="atk-avg-magic-dmg" class="font-bold">0.0</span></div>
+                <div class="text-[10px] text-gray-500">每次普攻期望，魔抗／閃避前</div>
                 <div id="atk-dmg-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
@@ -499,7 +510,7 @@
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效暴擊期望倍率</div>
                 <div class="font-mono-num font-bold text-red-400 mt-0.5"><span id="atk-crit-mult">1.000</span> 倍</div>
-                <div class="text-[10px] text-gray-400 font-mono-num">有效暴擊率: <span id="atk-crit-chance">0.0</span>%</div>
+                <div class="text-[10px] text-gray-400 font-mono-num">有效暴擊率: <span id="atk-crit-chance">0.0%</span></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總護甲 / 物理減傷</div>
@@ -509,7 +520,7 @@
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">物理閃避</div>
-                <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="atk-evasion">0.0</span>%</div>
+                <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="atk-evasion">0.0%</span></div>
                 <div class="text-[10px] text-gray-400 font-mono-num">敏捷護甲: <span id="atk-agi-armor">+0.0</span></div>
                 <div id="atk-eva-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
@@ -614,16 +625,24 @@
             <p id="def-cp-help" class="text-xs text-sky-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
             <div class="mb-3 p-2.5 rounded-lg bg-[#12141a] border border-gray-800 space-y-1.5">
-              <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-                <input id="def-smart-on" type="checkbox" onchange="toggleSmart('defender')" class="accent-sky-400">
-                智能出裝（未鎖欄，令來攻 DPS 最低）
-              </label>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+                  <input id="def-smart-on" type="checkbox" onchange="toggleSmart('defender')" class="accent-sky-400">
+                  智能出裝（未鎖欄，令來攻 DPS 最低）
+                </label>
+                <button type="button" id="def-lock-shoes-water" onclick="lockShoesAndMagicWater('defender')" class="min-h-11 px-2.5 py-1 rounded bg-sky-500/15 border border-sky-500/40 text-xs text-sky-200 hover:bg-sky-500/25" title="第5格放入百里長靴、第6格放入抗魔法藥劑，並鎖定及顯示這兩格">鎖定鞋和魔水</button>
+              </div>
               <label class="block text-[11px] text-gray-400 flex justify-between"><span>未鎖欄金額</span>
                 <span class="font-mono-num text-sky-300"><span id="def-smart-gold-val">20000</span> 金</span></label>
               <input id="def-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('defender')" class="w-full accent-sky-400 cursor-pointer">
-              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>CP 取前幾件</span>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>快速搜尋：性價比候選數</span>
                 <input id="def-smart-cp" type="number" min="1" max="142" value="70" onchange="onSmartCpInput('defender')" class="w-16 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-sky-300 text-right"></label>
-              <p id="def-smart-note" class="text-[10px] text-gray-500">每格重算 CP；可重複。鎖定欄保留。</p>
+              <p id="def-smart-note" class="text-[10px] text-gray-500">快速搜尋限制候選；完整搜尋考慮全部裝備。可重複，鎖定欄保留。</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <p id="def-smart-status" role="status" class="flex-1 text-[11px] text-sky-200">尚未搜尋</p>
+                <button type="button" id="def-smart-stop" onclick="stopSmartSearch('defender')" disabled class="min-h-11 px-2 rounded bg-gray-800 text-xs text-gray-300 disabled:opacity-30">停止</button>
+                <button type="button" id="def-smart-restart" onclick="smartOptimize('defender')" disabled class="min-h-11 px-2 rounded bg-gray-800 text-xs text-gray-300 disabled:opacity-30">重新搜尋</button>
+              </div>
             </div>
             <div id="defender-slots" class="loadout-grid"></div>
           </div>
@@ -638,6 +657,8 @@
                 <div class="text-gray-400 text-[11px]">總攻擊力（白字＋綠字）</div>
                 <div class="font-mono-num font-bold mt-0.5"><span id="def-base-dmg" class="text-red-300">0</span> <span class="text-emerald-400" id="def-bonus-dmg">+0</span></div>
                 <div class="text-[10px] text-gray-500 font-mono-num">平均單下: <span id="def-avg-dmg">0</span></div>
+                <div class="text-[11px] text-sky-300 font-mono-num mt-0.5" title="每次普攻的法球＋粉碎波期望傷害，已計入 PRD、暴擊抑制與法球覆蓋；不含每秒持續傷害">平均魔法攻擊: <span id="def-avg-magic-dmg" class="font-bold">0.0</span></div>
+                <div class="text-[10px] text-gray-500">每次普攻期望，魔抗／閃避前</div>
                 <div id="def-dmg-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
@@ -648,7 +669,7 @@
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效暴擊期望倍率</div>
                 <div class="font-mono-num font-bold text-red-400 mt-0.5"><span id="def-crit-mult">1.000</span> 倍</div>
-                <div class="text-[10px] text-gray-400 font-mono-num">有效暴擊率: <span id="def-crit-chance">0.0</span>%</div>
+                <div class="text-[10px] text-gray-400 font-mono-num">有效暴擊率: <span id="def-crit-chance">0.0%</span></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總護甲 / 物理減傷</div>
@@ -658,7 +679,7 @@
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">物理閃避</div>
-                <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="def-evasion">0.0</span>%</div>
+                <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="def-evasion">0.0%</span></div>
                 <div class="text-[10px] text-gray-400 font-mono-num">敏捷護甲: <span id="def-agi-armor">+0.0</span></div>
                 <div id="def-eva-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
@@ -726,7 +747,7 @@
 
     <section class="wc3-border bg-[#151821] rounded-xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-800 pb-3">
-        <h3 class="font-serif-tc text-base font-bold text-amber-200">魔獸爭霸3 底層「一擊斬 / 狂怒擊 / 法球」機率分佈表</h3>
+        <h3 class="font-serif-tc text-base font-bold text-amber-200">事件機率明細：原始率、PRD 期望率與有效率</h3>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 overflow-x-auto">
@@ -750,6 +771,20 @@
           <p id="formula-log-3" class="leading-relaxed text-gray-400"></p>
           <p id="formula-log-4" class="leading-relaxed text-gray-400"></p>
         </div>
+      </div>
+    </section>
+
+    <section id="prd-reference" tabindex="-1" aria-labelledby="prd-reference-title" class="wc3-border bg-[#151821] rounded-xl p-4 sm:p-5 space-y-3 scroll-mt-6">
+      <h3 id="prd-reference-title" class="font-serif-tc text-base font-bold text-amber-200">PRD 偽隨機：原始機率與實際期望率對照表</h3>
+      <p class="text-xs text-gray-300 leading-relaxed">DPS 與智能出裝的所有事件機率（爆擊、狂怒擊、硬化外皮、閃避、法球及其他觸發）均使用本表的長期期望率。技能與裝備保留原始機率，括號內顯示期望率；點擊帶底線的數字可跳到此表。</p>
+      <p class="text-xs text-amber-200 leading-relaxed">先四捨五入至最接近的 5 個百分點級距，恰在中間時向上取整：7.8% → 10% 級距 → 10.0% 期望率；24% → 25% 級距 → 24.9% 期望率。0% 與 100% 級距分別視為不發動與必定發動；例如低於 2.5% 歸 0%，97.5% 以上歸 100%。顯示期望率保留一位小數。</p>
+      <p class="text-xs text-gray-400 leading-relaxed">C 是重置後首次判定的引擎係數，不是 DPS 使用的長期期望率；連續未發動時機率會提高。「保證發動次數」由重置後起算。多來源以各自期望率套用現有聯集、取得順序及覆蓋公式，「有效率」是相沖後的結果，不會再次四捨五入查表；閃避命中計算沿用最高 95% 的有效閃避上限，必中則忽略閃避；此處是長期期望估算，並非逐次模擬 PRD。攻速、傷害比例、吸血及抗性等非事件百分比不套用此表。</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse font-mono-num">
+          <caption class="text-left text-gray-400 pb-2">計算器採用的 PRD 對照資料</caption>
+          <thead><tr class="border-b border-gray-700 text-gray-400"><th class="py-2 px-3">原始機率級距</th><th class="py-2 px-3">引擎 C</th><th class="py-2 px-3">長期期望率</th><th class="py-2 px-3">保證發動次數</th></tr></thead>
+          <tbody id="prd-reference-body" class="divide-y divide-gray-800/60"></tbody>
+        </table>
       </div>
     </section>
   
@@ -845,6 +880,7 @@
   <script src="data/items.js"></script>
   <script src="data/skills.js"></script>
   <script src="js/combat.js"></script>
+  <script src="js/optimizer.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>
