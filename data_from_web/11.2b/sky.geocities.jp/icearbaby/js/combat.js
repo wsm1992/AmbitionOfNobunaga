@@ -367,8 +367,7 @@
     }
 
     function itemOrbDamage(it){
-      const direct = Array.isArray(it.orbDmg) ? it.orbDmg[it.orbDmg.length-1] : (it.orbDmg || it.orbMagic || 0);
-      return direct + (it.orbAoe || 0);
+      return Array.isArray(it.orbDmg) ? it.orbDmg[it.orbDmg.length-1] : (it.orbDmg || it.orbMagic || 0);
     }
 
     function collectOrbSources(aItems, applied){

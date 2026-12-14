@@ -279,8 +279,9 @@
       if (it.blockAmt && it.blockChance) bits.push('格擋 ' + probabilityText(it.blockChance) + '，抵銷 ' + number(it.blockAmt) + ' 點物理傷害（同時發動取後者、不累加；護甲減傷前）');
       if (it.isOrb || it.orbDmg || it.orbMagic || it.orbAoe) {
         const damage = itemOrbDamage(it);
-        const damageText = it.orbAoe ? '(' + number(it.orbAoe) + ' + ' + number(damage - it.orbAoe) + ' = ' + number(damage) + ')（範圍＋主目標）' : number(damage);
+        const damageText = number(damage) + (it.orbAoe ? '（主目標）' : '');
         bits.push('法球 ' + probabilityText(it.orbChance == null ? 1 : it.orbChance) + ' × ' + damageText + ' 點魔法傷害（受法球選擇、吸血與暴擊影響）');
+        if (it.orbAoe) bits.push('周圍範圍傷害不計入主目標 DPS');
       }
       if (it.cleaveDmg || it.cleaveChance) bits.push('粉碎波 ' + probabilityText(it.cleaveChance == null ? 1 : it.cleaveChance) + ' × ' + number(it.cleaveDmg || 0) + ' 點魔法傷害（各源獨立）');
       if (it.poisonTruePerSec) bits.push('慢性毒 ' + number(it.poisonTruePerSec) + ' 點真傷/秒（同組只計最後來源）');
