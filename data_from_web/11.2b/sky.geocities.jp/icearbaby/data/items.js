@@ -178,6 +178,7 @@
   },
   "rouruan": {
     "id": "rouruan",
+    "base": "硬化外皮",
     "name": "柔軟具足(F)",
     "price": 5100,
     "shop": "防具合成",
@@ -205,6 +206,7 @@
   },
   "guamian": {
     "id": "guamian",
+    "base": "硬化外皮",
     "name": "掛面具足(Z)",
     "price": 5100,
     "shop": "防具合成",
@@ -709,6 +711,7 @@
   },
   "yinyi": {
     "id": "yinyi",
+    "base": "硬化外皮",
     "name": "銀伊予札白糸威胴丸具足(R)",
     "price": 7000,
     "shop": "名刀舖",
@@ -2003,6 +2006,7 @@
   },
   "rouruan_2": {
     "id": "rouruan_2",
+    "base": "硬化外皮",
     "name": "柔軟鋼(S)",
     "price": 1500,
     "shop": "鐵匠商人",
@@ -2181,6 +2185,7 @@
   },
   "rouruan_3": {
     "id": "rouruan_3",
+    "base": "硬化外皮",
     "name": "柔軟刀(W)",
     "price": 3000,
     "shop": "武器合成(一)",
