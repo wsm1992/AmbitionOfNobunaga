@@ -136,7 +136,8 @@
     #modal-item-inspect { height: 150px; max-height: 150px; overflow-y: auto; scrollbar-gutter: stable; }
     #modal-item-list, #hero-modal-list { min-height: 0; }
     #item-search, #hero-search { min-width: 0; min-height: 40px; }
-    #item-sort button { min-height: 36px; }
+    #item-sort button, #item-metric { min-height: 36px; }
+    #item-metric { min-width: 0; max-width: 100%; }
     @media (max-width: 1023px) {
       .summary-layout { flex-wrap: wrap; gap: 8px 16px; }
       .summary-direction { flex-basis: calc(100% - 100px); }
@@ -160,6 +161,7 @@
       #item-search, #hero-search { order: 3; flex-basis: 100%; max-width: none; }
       #item-modal > div > div:first-child > button, #hero-modal > div > div:first-child > button { width: 40px; height: 40px; }
       #modal-item-inspect { height: 110px; max-height: 110px; }
+      #item-modal-options { max-height: 30dvh; scrollbar-gutter: stable; }
       #item-filter-chips { flex-basis: 100%; max-height: 88px; overflow-y: auto; }
       #item-modal .gold-dual + div button { min-height: 32px; }
       #item-modal label { padding-bottom: 0; }
@@ -805,43 +807,61 @@
       <div id="modal-item-inspect" class="px-4 py-2 border-b border-amber-500/20 bg-[#10141c] min-h-[3.25rem]">
         <p class="text-xs text-gray-400">滑鼠移到清單可預覽完整說明。</p>
       </div>
-      <div class="px-4 py-2 border-b border-gray-800 bg-[#13161d] text-[11px] text-gray-300">
-        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
-          <div class="flex-1 min-w-[14rem]">
-            <div class="flex justify-between items-baseline mb-0.5">
-              <span class="text-gray-400">金錢範圍</span>
-              <span id="item-gold-label" class="font-mono-num text-amber-300 font-bold">不限</span>
-            </div>
-            <div class="gold-dual mt-0.5">
-              <div class="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded bg-gray-700"></div>
-              <div id="item-gold-fill" class="absolute top-1/2 h-1 -translate-y-1/2 rounded bg-amber-400/80" style="left:0;width:100%"></div>
-              <input id="item-gold-min" type="range" min="0" max="15000" step="100" value="0" oninput="onGoldSlider('min')" class="z-[1] accent-amber-400">
-              <input id="item-gold-max" type="range" min="0" max="15000" step="100" value="15000" oninput="onGoldSlider('max')" class="z-[2] accent-amber-400">
-            </div>
-            <div class="flex justify-between text-[10px] text-gray-500 font-mono-num mt-0.5">
-              <button type="button" onclick="setItemGoldRange(0, ITEM_GOLD_CAP)" class="hover:text-amber-300">不限</button>
-              <button type="button" onclick="setItemGoldRange(0, 2000)" class="hover:text-amber-300">≤2k</button>
-              <button type="button" onclick="setItemGoldRange(2000, 5000)" class="hover:text-amber-300">2k–5k</button>
-              <button type="button" onclick="setItemGoldRange(5000, 9000)" class="hover:text-amber-300">5k–9k</button>
-              <button type="button" onclick="setItemGoldRange(9000, ITEM_GOLD_CAP)" class="hover:text-amber-300">≥9k</button>
+      <div id="item-modal-options" class="overflow-y-auto" role="region" aria-label="裝備篩選與排序選項" tabindex="0">
+        <div class="px-4 py-2 border-b border-gray-800 bg-[#13161d] text-[11px] text-gray-300">
+          <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="flex-1 min-w-[14rem]">
+              <div class="flex justify-between items-baseline mb-0.5">
+                <span class="text-gray-400">金錢範圍</span>
+                <span id="item-gold-label" class="font-mono-num text-amber-300 font-bold">不限</span>
+              </div>
+              <div class="gold-dual mt-0.5">
+                <div class="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded bg-gray-700"></div>
+                <div id="item-gold-fill" class="absolute top-1/2 h-1 -translate-y-1/2 rounded bg-amber-400/80" style="left:0;width:100%"></div>
+                <input id="item-gold-min" type="range" min="0" max="15000" step="100" value="0" oninput="onGoldSlider('min')" class="z-[1] accent-amber-400">
+                <input id="item-gold-max" type="range" min="0" max="15000" step="100" value="15000" oninput="onGoldSlider('max')" class="z-[2] accent-amber-400">
+              </div>
+              <div class="flex justify-between text-[10px] text-gray-500 font-mono-num mt-0.5">
+                <button type="button" onclick="setItemGoldRange(0, ITEM_GOLD_CAP)" class="hover:text-amber-300">不限</button>
+                <button type="button" onclick="setItemGoldRange(0, 2000)" class="hover:text-amber-300">≤2k</button>
+                <button type="button" onclick="setItemGoldRange(2000, 5000)" class="hover:text-amber-300">2k–5k</button>
+                <button type="button" onclick="setItemGoldRange(5000, 9000)" class="hover:text-amber-300">5k–9k</button>
+                <button type="button" onclick="setItemGoldRange(9000, ITEM_GOLD_CAP)" class="hover:text-amber-300">≥9k</button>
+              </div>
             </div>
           </div>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <label for="item-metric" class="text-gray-400">比較指標</label>
+            <select id="item-metric" onchange="setItemMetric(this.value)" aria-describedby="item-metric-hint" class="bg-[#13161d] border border-gray-700 rounded px-2 py-1 text-xs text-amber-200">
+              <option value="dps" selected>DPS</option>
+              <option value="avg">總攻擊力</option>
+              <option value="ias">攻速</option>
+              <option value="armor">總護甲</option>
+              <option value="hp">生命</option>
+              <option value="mp">法力</option>
+              <option value="hpRegen">回血</option>
+              <option value="mpRegen">回魔</option>
+              <option value="eva">物理閃避（期望）</option>
+              <option value="mres">有效魔抗</option>
+            </select>
+          </div>
+          <div id="item-sort" role="group" aria-label="裝備排序" class="flex flex-wrap items-center gap-1.5 mt-2">
+            <span class="text-gray-400">排序</span>
+            <button type="button" data-item-sort="price" onclick="setItemSort('price')" class="item-sort-btn" aria-pressed="true">價錢</button>
+            <button type="button" data-item-sort="contribution" onclick="setItemSort('contribution')" class="item-sort-btn" aria-pressed="false">貢獻</button>
+            <button type="button" data-item-sort="cp" onclick="setItemSort('cp')" class="item-sort-btn" aria-pressed="false">性價比</button>
+            <button type="button" id="item-sort-direction" onclick="toggleItemSortDirection()" class="px-3 py-1 rounded text-xs font-medium bg-gray-800 text-amber-200 border border-gray-700" aria-pressed="true" title="逆序：高→低；點擊切換為順序">↓ 逆序</button>
+          </div>
+          <p id="item-metric-hint" class="text-[10px] text-gray-400 leading-relaxed mt-1.5" aria-live="polite">價錢排序不受比較指標影響。</p>
         </div>
-        <div id="item-sort" role="group" aria-label="裝備排序" class="flex flex-wrap items-center gap-1.5 mt-3">
-          <span class="text-gray-400">排序</span>
-          <button type="button" data-item-sort="price" onclick="setItemSort('price')" class="item-sort-btn" aria-pressed="true">價錢</button>
-          <button type="button" data-item-sort="cp" onclick="setItemSort('cp')" class="item-sort-btn" aria-pressed="false">性價比</button>
-          <button type="button" data-item-sort="dps" onclick="setItemSort('dps')" class="item-sort-btn" aria-pressed="false">DPS貢獻</button>
-          <button type="button" id="item-sort-direction" onclick="toggleItemSortDirection()" class="px-3 py-1 rounded text-xs font-medium bg-gray-800 text-amber-200 border border-gray-700" aria-pressed="true" title="逆序：高→低；點擊切換為順序">↓ 逆序</button>
+        <div class="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 border-b border-gray-800 bg-[#13161d]">
+          <span class="text-[11px] text-gray-400 self-center">分組</span>
+          <button type="button" onclick="setItemGroup('cat')" data-item-group="cat" class="item-group-btn px-3 py-1 rounded text-xs font-medium bg-amber-500/25 text-amber-300 border border-amber-400/50">類型</button>
+          <button type="button" onclick="setItemGroup('shop')" data-item-group="shop" class="item-group-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">店鋪</button>
+          <span class="w-px h-4 bg-gray-700 self-center mx-0.5"></span>
+          <div id="item-filter-chips" class="flex flex-wrap gap-1.5 flex-1 min-w-0"></div>
+          <button onclick="selectItemForSlot(null)" class="ml-auto px-3 py-1 rounded text-xs font-medium bg-red-950/70 text-red-300 border border-red-700/50">卸下此格裝備</button>
         </div>
-      </div>
-      <div class="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 border-b border-gray-800 bg-[#13161d]">
-        <span class="text-[11px] text-gray-400 self-center">分組</span>
-        <button type="button" onclick="setItemGroup('cat')" data-item-group="cat" class="item-group-btn px-3 py-1 rounded text-xs font-medium bg-amber-500/25 text-amber-300 border border-amber-400/50">類型</button>
-        <button type="button" onclick="setItemGroup('shop')" data-item-group="shop" class="item-group-btn px-3 py-1 rounded text-xs font-medium bg-gray-800 text-gray-400">店鋪</button>
-        <span class="w-px h-4 bg-gray-700 self-center mx-0.5"></span>
-        <div id="item-filter-chips" class="flex flex-wrap gap-1.5 flex-1 min-w-0"></div>
-        <button onclick="selectItemForSlot(null)" class="ml-auto px-3 py-1 rounded text-xs font-medium bg-red-950/70 text-red-300 border border-red-700/50">卸下此格裝備</button>
       </div>
       <div id="modal-item-list" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </div>

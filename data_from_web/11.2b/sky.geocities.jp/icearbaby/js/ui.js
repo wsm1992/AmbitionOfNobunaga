@@ -8,6 +8,19 @@
     let itemGroupMode = 'cat';
     let itemSort = 'price';
     let itemSortDescending = true;
+    let itemMetric = 'dps';
+    const ITEM_METRICS = {
+      dps: {label:'DPS', scale:1, unit:'', digits:1},
+      avg: {label:'總攻擊力', key:'avg', scale:1, unit:'', digits:1},
+      ias: {label:'攻速', key:'ias', scale:1, unit:' 百分點', digits:1},
+      armor: {label:'總護甲', key:'armor', scale:1, unit:' 甲', digits:1},
+      hp: {label:'生命', key:'hp', scale:1, unit:' 點', digits:1},
+      mp: {label:'法力', key:'mp', scale:1, unit:' 點', digits:1},
+      hpRegen: {label:'回血', key:'hpRegen', scale:1, unit:'／秒', digits:2},
+      mpRegen: {label:'回魔', key:'mpRegen', scale:1, unit:'／秒', digits:2},
+      eva: {label:'物理閃避（期望）', key:'eva', scale:100, unit:' 百分點', digits:1},
+      mres: {label:'有效魔抗', key:'mres', scale:100, unit:' 百分點', digits:1}
+    };
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
@@ -522,8 +535,45 @@
       const cp = it.price>0 ? contrib / (it.price / 1000) : null;
       return {dps: contrib, cp};
     }
+    function createItemMetricContext(){
+      if (itemMetric==='dps') return null;
+      const side = modalSide;
+      const hero = resolveHero(side);
+      if (!hero) return null;
+      const opponentSide = otherSide(side);
+      const opponent = resolveHero(opponentSide);
+      const bonuses = collectHeroBonuses(hero, side);
+      const opponentBonuses = opponent ? collectHeroBonuses(opponent, opponentSide) : null;
+      const level = state[side].lvl;
+      const metric = ITEM_METRICS[itemMetric];
+      const baseline = heroStats(hero, level, itemsWithSlot(side, modalSlot, null, true), 0, bonuses, opponentBonuses);
+      return {side, slot:modalSlot, hero, level, bonuses, opponentBonuses, metric, baseline:baseline[metric.key]};
+    }
+    function candidateSlotMetric(it, context){
+      if (!it) return null;
+      if (itemMetric==='dps') {
+        const values = candidateSlotCp(it);
+        return {contribution:values.dps, cp:values.cp};
+      }
+      if (!context) return {contribution:null, cp:null};
+      const stats = heroStats(context.hero, context.level, itemsWithSlot(context.side, context.slot, it.id, false), 0, context.bonuses, context.opponentBonuses);
+      const value = (stats[context.metric.key] - context.baseline) * context.metric.scale;
+      const contribution = Number.isFinite(value) ? value : null;
+      const cp = Number.isFinite(contribution) && it.price>0 ? contribution / (it.price / 1000) : null;
+      return {contribution, cp};
+    }
+    function formatItemContribution(value, metric){
+      if (!Number.isFinite(value)) return '—';
+      const amount = Number(value.toFixed(metric.digits));
+      return (amount>=0?'+':'') + amount.toFixed(metric.digits) + metric.unit;
+    }
+    function setItemMetric(metric){
+      if (!Object.hasOwn(ITEM_METRICS, metric)) return;
+      itemMetric = metric;
+      renderItemModal();
+    }
     function setItemSort(sort){
-      if (!['price','cp','dps'].includes(sort)) return;
+      if (!['price','cp','contribution'].includes(sort)) return;
       itemSort = sort;
       renderItemModal();
     }
@@ -592,8 +642,16 @@
       const box = $('modal-item-list');
       box.innerHTML = '';
       const asAtk = modalSide === (state.focusSide || 'attacker');
-      const cpLabel = asAtk ? '輸出性價比' : '減傷性價比';
-      const dpsLabel = asAtk ? 'DPS貢獻' : '減少來攻DPS';
+      const metric = ITEM_METRICS[itemMetric];
+      const isDps = itemMetric==='dps';
+      const cpLabel = isDps ? (asAtk ? '輸出性價比' : '減傷性價比') : metric.label+'性價比';
+      const contributionLabel = isDps ? (asAtk ? 'DPS貢獻' : '減少來攻DPS') : metric.label+'貢獻';
+      const contributionTitle = contributionLabel+'＝'+(isDps && !asAtk ? '空欄來攻 DPS − 裝備後來攻 DPS' : '裝備後數值 − 空欄數值');
+      const cpTitle = cpLabel+'＝貢獻 ÷（價錢／1000）';
+      $('item-metric').value = itemMetric;
+      $('item-metric-hint').textContent = !isDps && !resolveHero(modalSide)
+        ? '請先選擇此側英雄，才能計算面板指標貢獻；價錢排序仍可使用。'
+        : sort==='price' ? '價錢排序不受比較指標影響。' : contributionTitle+'；'+cpTitle+'。';
       const matchQuery = (it) => {
         if (!textMatch(q, [it.name, it.shop, it.desc, it.cat, it.base, String(it.price||'')])) return false;
         const p = it.price||0;
@@ -611,10 +669,11 @@
         list = Object.values(ITEMS).filter(matchQuery);
         widened = list.length > 0;
       }
-      const needMetrics = sort==='cp' || sort==='dps';
+      const needMetrics = sort==='cp' || sort==='contribution';
       const valueMap = {};
       if (needMetrics) {
-        list.forEach(item => { valueMap[item.id] = candidateSlotCp(item); });
+        const context = createItemMetricContext();
+        list.forEach(item => { valueMap[item.id] = candidateSlotMetric(item, context); });
       }
       list.sort((first, second) => {
         const firstValue = sort==='price' ? (first.price||0) : valueMap[first.id]?.[sort];
@@ -630,7 +689,7 @@
         card.onmouseenter = () => paintInspect(it);
         card.onmouseleave = () => paintInspect(state.inspectId ? ITEMS[state.inspectId] : null);
         const values = needMetrics ? valueMap[it.id] : null;
-        const cpHtml = !values ? '' : `<div class="text-[11px] font-mono-num ${asAtk?'text-amber-300':'text-sky-300'}">${dpsLabel} ${(values.dps>=0?'+':'')+values.dps.toFixed(1)}　${cpLabel} ${Number.isFinite(values.cp)?values.cp.toFixed(1):'—'}</div>`;
+        const cpHtml = !values ? '' : `<div class="item-metric-values text-[11px] font-mono-num break-words ${asAtk?'text-amber-300':'text-sky-300'}"><span class="block" title="${escHtml(contributionTitle)}">${contributionLabel} ${formatItemContribution(values.contribution, metric)}</span><span class="block" title="${escHtml(cpTitle)}">${cpLabel} ${Number.isFinite(values.cp)?values.cp.toFixed(2):'—'}</span></div>`;
         card.dataset.itemId = it.id;
         card.innerHTML = `<button type="button" class="flex items-center gap-2 w-full text-left" aria-label="裝備 ${escHtml(it.name)}"><img src="${it.img}" alt="${it.name}" class="w-12 h-12 rounded object-cover bg-black/40" onerror="this.style.opacity=0.2">
           <span class="min-w-0"><span class="block text-sm text-white truncate">${it.name}${it.base?basePill(it.base):''}</span>
