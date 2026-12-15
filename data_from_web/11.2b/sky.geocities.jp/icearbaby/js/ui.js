@@ -7,7 +7,7 @@
     let heroGroupMode = 'faction';
     let itemGroupMode = 'cat';
     let itemSort = 'price';
-    let itemSortDescending = false;
+    let itemSortDescending = true;
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
@@ -227,14 +227,17 @@
     function closeHeroModal(){ $('hero-modal').classList.add('hidden'); }
     function closeHeroSheet(){ const m=$('hero-sheet-modal'); if(m) m.classList.add('hidden'); }
     function probabilityText(value){
-      if (Array.isArray(value)) return value.map(probabilityText).join('／');
-      return String(Math.round(asRate(value)*10000)/100) + '%（期望 ' + (prdRate(value)*100).toFixed(1) + '%）';
+      const values = Array.isArray(value) ? value : [value];
+      if (!values.length) return '';
+      const raw = values.map(chance => String(Math.round(asRate(chance)*10000)/100) + '%').join('／');
+      const expected = values.map(chance => (prdRate(chance)*100).toFixed(1) + '%').join('／');
+      return raw + '（期望 ' + expected + '）';
     }
     function probabilityLink(rate, label){
       return '<a href="#prd-reference" class="prd-link underline decoration-dotted underline-offset-2 hover:text-amber-200" title="查看 PRD 期望率與四捨五入說明">' + (label || (rate*100).toFixed(1)+'%') + '</a>';
     }
     function probabilityHtml(text){
-      return escHtml(text).replace(/（期望 (\d+(?:\.\d+)?%)）/g, (match, rate) => '（期望 '+probabilityLink(0, rate)+'）');
+      return escHtml(text).replace(/（期望 (\d+(?:\.\d+)?%(?:／\d+(?:\.\d+)?%)*)）/g, (match, rates) => '（期望 '+rates.split('／').map(rate => probabilityLink(0, rate)).join('／')+'）');
     }
     function probabilityDetailsHtml(text){
       return probabilityHtml(text).replace(/(期望 |有效 |未爆 |未發動 |命中 |閃避 |聯集 |任一擊斬率 = )(\d+(?:\.\d+)?%)/g, (match, label, rate) => label+probabilityLink(0, rate));
@@ -269,6 +272,7 @@
       if (it.ias) bits.push('攻速 ' + signed(it.ias) + '%');
       if (it.hpRegen) bits.push('回血 ' + signed(it.hpRegen) + '/秒');
       if (it.mpRegen) bits.push('回魔 ' + signed(it.mpRegen) + '/秒');
+      if (it.mpRegenPct) bits.push('回魔 +' + percent(it.mpRegenPct) + '（智慧與基礎回魔加成）');
       if (it.lifesteal) bits.push('吸血 ' + percent(it.lifesteal) + '（取最高）');
       if (it.evasion) bits.push('閃避 ' + probabilityText(it.evasion) + '（取最高）');
       if (it.magicRes) bits.push('魔抗 +' + percent(it.magicRes));
@@ -298,6 +302,7 @@
       const bits=[];
       const arr = (v)=> Array.isArray(v)? v.join('/') : String(v);
       if (fx.critChance) bits.push('一擊斬 '+probabilityText(fx.critChance)+' × '+arr(fx.critMult)+' 倍');
+      if (fx.critBonusDmg) bits.push('一擊斬發動時固定附加 +'+arr(fx.critBonusDmg)+' 點物理傷害（不加白字、不乘倍率，護甲減傷前加入）');
       if (fx.bashChance) bits.push('狂怒擊 '+probabilityText(fx.bashChance)+' +'+arr(fx.bashDmg));
       if (fx.ias) {
         const i0 = Array.isArray(fx.ias) ? fx.ias[0] : fx.ias;
@@ -1278,6 +1283,7 @@
       set(prefix+'-cooldown', (st.cd||0).toFixed(2));
       set(prefix+'-ias', (st.ias||0).toFixed(1));
       set(prefix+'-aps', (st.aps||0).toFixed(2));
+      set(prefix+'-bat', h ? (st.bat.toFixed(2)+'s') : '—');
       const skPlus = (v) => { const n=+v||0; return n ? ((n>=0?'+':'')+n.toFixed(1)) : ''; };
       set(prefix+'-str', (st.strWhite||0).toFixed(1));
       set(prefix+'-str-green', '+' + (st.strGreen||0).toFixed(1));
@@ -1285,7 +1291,6 @@
       set(prefix+'-agi-green', '+' + (st.agiGreen||0).toFixed(1));
       set(prefix+'-int', (st.intWhite||0).toFixed(1));
       set(prefix+'-int-green', '+' + (st.intGreen||0).toFixed(1));
-      set(prefix+'-bat', h ? (h.bat.toFixed(2)+'s') : '—');
       set(prefix+'-total-hp', (st.hp||0).toFixed(0));
       set(prefix+'-total-mp', (st.mp||0).toFixed(0));
       set(prefix+'-hpregen', (st.hpRegen||0).toFixed(2));
@@ -1350,7 +1355,10 @@
       const mpParts = [(st.int||0) ? (fmtN(st.int, 0) + '（智慧）× 12') : '', term(h.baseMp||0, '基礎MP', 0), ...itemTerms('mp', 0), ...noteTerms('法力', 0), ...noteTerms('MP', 0)];
       const hrParts = [(st.str||0) ? (fmtN(st.str, 0) + '（力量）× 0.05') : '', ...itemTerms('hpRegen', 2), ...noteTerms('回血', 2)];
       if (extra.hpPctRegen) hrParts.push(fmtN((st.hp||0) * extra.hpPctRegen, 2) + '（犒賞全軍 2%HP）');
-      const mrParts = [(st.int||0) ? (fmtN(st.int, 0) + '（智慧）× 0.05') : '', ...itemTerms('mpRegen', 2), ...noteTerms('回魔', 2)];
+      const mpPctParts = (items||[]).filter(Boolean).filter(it => it.mpRegenPct).map(it => fmtN(it.mpRegenPct*100, 2) + '%（' + it.name + '）');
+      if (extra.mpRegenPct) mpPctParts.push(fmtN(extra.mpRegenPct*100, 2) + '%（技能）');
+      const mpPctText = st.mpRegenPct ? ' × (1 ＋ ' + mpPctParts.join(' ＋ ') + ')' : '';
+      const mrParts = ['(' + fmtN(st.int, 0) + '（智慧）× ' + INT_MPREGEN + ' ＋ ' + BASE_MPREGEN + '（基礎回魔）)' + mpPctText, ...itemTerms('mpRegen', 2), ...noteTerms('回魔', 2)];
       const arParts = [
         term(h.baseArmor, '基礎護甲', 1),
         (st.heroAgi||0) ? (fmtN(st.heroAgi, 0) + '（英雄敏捷）÷ 3') : '',
@@ -1389,6 +1397,8 @@
         term(st.attackBaseAdd, '三段加攻', 1)
       ];
       const lines = [
+        '有效 BAT ' + st.bat.toFixed(2) + ' 秒 ＝ 原始 BAT ' + h.bat.toFixed(2) + ' ÷ 攻速倍率 ' + (extra.asMult||1) + ' × BAT 倍率 ' + (extra.batMul||1),
+        '攻擊間隔 ' + st.cd.toFixed(2) + ' 秒/下 ＝ 有效 BAT ÷ (1 ＋ ' + st.ias.toFixed(1) + '% 攻速)',
         '生命 ' + (st.hp||0).toFixed(0) + ' ＝ ' + (joinPlus(hpParts) || '0'),
         '法力 ' + (st.mp||0).toFixed(0) + ' ＝ ' + (joinPlus(mpParts) || '0'),
         '回血 ' + (st.hpRegen||0).toFixed(2) + '/秒 ＝ ' + (joinPlus(hrParts) || '0'),
@@ -1539,7 +1549,7 @@
       const cleaveE = cleavePack.e;
       const ls = C_ast.ls || 0;
       const physicalHitPack = collectPhysicalHits(C_ast.avg, C_bon.list);
-      const baseHit = C_ast.avg * cex.mult + bashE + trueE + onHitE;
+      const baseHit = C_ast.avg * cex.mult + cex.bonusDmg + bashE + trueE + onHitE;
       const rawHit = baseHit + physicalHitPack.e;
       const blockTiming = state[otherSide(C_side)].timing || 'early';
       const blockedHit = blockPhysicalHit(baseHit, C_dItems, C_dBon, physicalHitPack.list, blockTiming);
@@ -1588,7 +1598,7 @@
       if ($('dps-pipeline')) $('dps-pipeline').textContent =
         'DPS 怎麼從攻擊力、攻速、爆擊算出來\n'+
         '① 均攻 '+C_ast.avg.toFixed(1)+'（白字+主屬+綠字）\n'+
-        '② 期望單下（減甲前）= 均攻 × 爆擊期望倍率 '+cex.mult.toFixed(3)+' + 狂怒 '+bashE.toFixed(1)+' + 真實/附加 '+ (trueE+onHitE).toFixed(1)+' + 獨立物理附加 '+physicalHitPack.e.toFixed(1)+' = '+rawHit.toFixed(1)+'\n'+
+        '② 期望單下（減甲前）= 均攻 × 爆擊期望倍率 '+cex.mult.toFixed(3)+' + 一擊斬固定附加 '+cex.bonusDmg.toFixed(1)+' + 狂怒 '+bashE.toFixed(1)+' + 真實/附加 '+ (trueE+onHitE).toFixed(1)+' + 獨立物理附加 '+physicalHitPack.e.toFixed(1)+' = '+rawHit.toFixed(1)+'\n'+
         (physicalHitPack.list.length ? ('　獨立物理附加各自接受格擋，不乘暴擊、不受法球或吸血覆蓋；格擋後期望 '+blockedHit.physicalHitAfter.toFixed(1)+'\n') : '')+
         (blockedHit.blocks.length ? ('　硬化外皮（受擊方'+(blockTiming==='late'?'裝備先、技能後':'技能先、裝備後')+'；各源獨立，同時發動取後者、不累加）：'+blockedHit.notes.join('；')+'；未發動 '+(blockedHit.none*100).toFixed(1)+'%\n') : '')+
         '③ 單下實傷 = 格擋後 '+blockedHit.dmg.toFixed(1)+' × 命中 × (1−減傷) = 物理 '+physAfter.toFixed(1)+'；粉碎波期望 '+cleaveE.toFixed(1)+' ×(1−魔抗)×命中 已計入魔法 '+magicAfter.toFixed(1)+'\n'+
@@ -1616,11 +1626,11 @@
         .concat((C_bon.list||[]).filter(effect=>effect.fx.onHitDmg && !effect.fx.trueHitDmg && !effect.fx.indepTruePerSec && !effect.fx.indepMagicPerSec && !effect.fx.poisonTruePerSec).map(effect=>({name:'普攻附加 '+effect.src, ...procProbability(fxAt(effect.fx.onHitChance==null?1:effect.fx.onHitChance,effect.lvl)), dmg:fxAt(effect.fx.onHitDmg,effect.lvl)})));
       probabilityRows.forEach(effect => {
         const effective = effect.effective==null ? effect.chance : effect.effective;
-        const contribution = effect.defense ? '—' : effect.mult ? (C_ast.avg*(effect.mult-1)*effective).toFixed(1) : ((effect.physical?effect.after:effect.dmg)*effective*(effect.physical?(1-physRed)*hit:effect.cleave?(1-(C_dst.mres||0))*hit:effect.trueHit?hit:1)).toFixed(1);
+        const contribution = effect.defense ? '—' : effect.mult ? ((C_ast.avg*(effect.mult-1)+(effect.bonusDmg||0))*effective).toFixed(1) : ((effect.physical?effect.after:effect.dmg)*effective*(effect.physical?(1-physRed)*hit:effect.cleave?(1-(C_dst.mres||0))*hit:effect.trueHit?hit:1)).toFixed(1);
         const tr = document.createElement('tr');
         tr.innerHTML = `<td class="py-1.5 px-3 text-gray-200">${escHtml(effect.name)}</td>
           <td class="py-1.5 px-3">${probabilityHtml(probabilityText(effect.rawChance))}</td>
-          <td class="py-1.5 px-3">${effect.defense ? (effect.amount ? '抵銷 '+effect.amount : '閃避') : effect.mult ? effect.mult+' 倍' : '+'+effect.dmg}</td>
+          <td class="py-1.5 px-3">${effect.defense ? (effect.amount ? '抵銷 '+effect.amount : '閃避') : effect.mult ? effect.mult+' 倍'+(effect.bonusDmg?' ＋ '+effect.bonusDmg+' 固定附加':'') : '+'+effect.dmg}</td>
           <td class="py-1.5 px-3 text-right">${probabilityLink(effective)}</td>
           <td class="py-1.5 px-3 text-right">${contribution}</td>`;
         tb.appendChild(tr);
@@ -1640,11 +1650,12 @@
         } else {
           const terms = cex.rows.map((r,i) => {
             const later = crits.slice(i+1).map(c => '(1−'+(c.chance*100).toFixed(1)+'% '+c.name+')').join('×') || '1';
-            return '　'+r.name+' '+probabilityText(r.rawChance)+' × '+later+' = 有效 '+((r.effective||0)*100).toFixed(1)+'% → ×'+r.mult;
+            return '　'+r.name+' '+probabilityText(r.rawChance)+' × '+later+' = 有效 '+((r.effective||0)*100).toFixed(1)+'% → ×'+r.mult+(r.bonusDmg?' ＋ '+r.bonusDmg+' 固定附加（不乘倍率，護甲減傷前）':'');
           });
           lines.push('一擊斬期望倍率 E = 未爆 '+((cex.none||0)*100).toFixed(1)+'%×1 + Σ獨佔×倍率 = '+cex.mult.toFixed(3)+'（多源同時用後者倍率）');
           lines.push('任一擊斬率 = '+(cex.chance*100).toFixed(1)+'%');
           lines = lines.concat(terms);
+          if (cex.bonusDmg) lines.push('一擊斬固定附加期望 = Σ有效率 × 固定附加 = '+cex.bonusDmg.toFixed(2)+'（不加白字、不乘倍率，護甲減傷前）');
         }
         if (!bashes.length) {
           lines.push('狂怒擊期望附加 = 0');
@@ -1691,7 +1702,7 @@
       $('formula-log-1').textContent = '三圍與裝備數值以 11.2B 資料站為準；資料站未列白字骰時用 20–26。BAT 預設 1.80（相沖表）。';
       $('formula-log-2').textContent = '所有事件來源先查 PRD 表取長期期望率，再估算相沖。兩個都中時才看取得順序：一擊斬A→狂怒→一擊斬B，與A同時狂怒有效，與B同時狂怒被蓋。';
       $('formula-log-3').textContent = '粉碎波（神息／赤炎之怒／雷霆刃／血刃亂舞／炎龍）互不相沖，各骰各算，吃魔抗、無視魔免；三把神息可同時中。暴擊抑制法球但不壓粉碎波。';
-      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +12MP、+0.05回魔；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋，通常不被暴擊／吸血／武器法球壓掉；西國無雙生效時覆蓋被動毒傷害。同組只計最後取得／學習的一個。';
+      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +12MP；回魔 = (智慧×0.06＋0.01)×(1＋Σ物品回魔加成%)；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋，通常不被暴擊／吸血／武器法球壓掉；西國無雙生效時覆蓋被動毒傷害。同組只計最後取得／學習的一個。';
 
       const itemBits = C_items.filter(Boolean).map(it => it.name+' 金'+(it.price||0)+(it.base?(' 基底'+it.base):'')+' 攻+'+(it.dmg||0)+(it.ias?(' 攻速+'+it.ias+'%'):'')+(it.critChance?(' 一擊斬'):'')+(it.blockAmt?(' 格擋'):'')).join('；') || '無裝備';
       const critBits = crits.map(effect => effect.name+' '+probabilityText(effect.rawChance)+'×'+effect.mult).join('；') || '無一擊斬';
@@ -1700,7 +1711,7 @@
       if ($('res-total-tip')) $('res-total-tip').textContent =
         '最終 DPS = 物理 + 魔法 + 慢性毒每秒真傷\n= ('+physAfter.toFixed(1)+' 物理 + '+magicAfter.toFixed(1)+' 法球) ÷ '+C_ast.cd.toFixed(2)+'s + 毒 '+dpsPoison.toFixed(1)+'\n裝備：'+itemBits+'\n技能：'+skillBits;
       if ($('res-phys-tip')) $('res-phys-tip').textContent =
-        '物理 DPS = 單下實傷 ÷ 間隔\n單下 = 均攻 '+C_ast.avg.toFixed(1)+' × 暴擊 '+cex.mult.toFixed(3)+' + 狂怒 '+bashE.toFixed(1)+' + 真實 '+trueE.toFixed(1)+' + 普攻附加 '+onHitE.toFixed(1)+' + 獨立物理 '+physicalHitPack.e.toFixed(1)+'（不乘暴擊，獨立格擋）\n格擋後 '+blockedHit.dmg.toFixed(1)+(blockedHit.notes.length?('（'+blockedHit.notes.join('；')+'）'):'')+'\n再 × 命中 '+(hit*100).toFixed(1)+'% × (1-護甲減傷 '+(physRed*100).toFixed(1)+'%)\n一擊斬：'+critBits+'\n狂怒擊：'+bashBits;
+        '物理 DPS = 單下實傷 ÷ 間隔\n單下 = 均攻 '+C_ast.avg.toFixed(1)+' × 暴擊 '+cex.mult.toFixed(3)+' + 一擊斬固定附加 '+cex.bonusDmg.toFixed(2)+'（不乘倍率，護甲減傷前） + 狂怒 '+bashE.toFixed(1)+' + 真實 '+trueE.toFixed(1)+' + 普攻附加 '+onHitE.toFixed(1)+' + 獨立物理 '+physicalHitPack.e.toFixed(1)+'（不乘暴擊，獨立格擋）\n格擋後 '+blockedHit.dmg.toFixed(1)+(blockedHit.notes.length?('（'+blockedHit.notes.join('；')+'）'):'')+'\n再 × 命中 '+(hit*100).toFixed(1)+'% × (1-護甲減傷 '+(physRed*100).toFixed(1)+'%)\n一擊斬：'+critBits+'\n狂怒擊：'+bashBits;
       if ($('res-magic-tip')) $('res-magic-tip').textContent =
         (orb||cleaves.length ? ((orb?(orb.name+' '+probabilityText(orb.rawChance)+'×'+orbDmg+'（暴擊抑制）\n'):'無法球\n')+'粉碎波：'+(cleaves.map(effect=>effect.name+' '+probabilityText(effect.rawChance)+'×'+effect.dmg).join('；')||'無')+'\n單下魔法實傷 '+magicAfter.toFixed(1)+'（已×魔抗×命中，不相沖）') : '無法球／粉碎波。此欄不是裝備攻擊力。');
       if ($('res-true-tip')) $('res-true-tip').textContent =

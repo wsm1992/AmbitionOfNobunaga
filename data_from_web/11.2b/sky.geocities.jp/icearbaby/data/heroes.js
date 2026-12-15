@@ -1478,7 +1478,7 @@
     "typeLine": "力量型近戰英雄",
     "passiveName": "被動：槍術",
     "passiveBaseType": "none",
-    "passiveDesc": "Ｒ[被動] 槍術 \n 在攻擊時有36%的機會增加[1.2/1.4/1.6/1.8]倍傷害，並增加攻擊力[10/20/30/40]點。",
+    "passiveDesc": "Ｒ[被動] 槍術 \n 在攻擊時有36%的機會增加[1.2/1.4/1.6/1.8]倍傷害，發動時再追加[5/10/15/20]點物理傷害（不加白字、不乘倍率，在護甲減傷前加入）。",
     "crit": null,
     "bash": null,
     "evasion": null,
@@ -1857,14 +1857,14 @@
     "typeLine": "力量型近戰英雄",
     "passiveName": "被動：心眼",
     "passiveBaseType": "evasion",
-    "passiveDesc": "閃避：滿級 40%（資料站）",
+    "passiveDesc": "Ｒ[被動] 心眼\n有[8/16/24/32]%的機會閃避攻擊。",
     "crit": null,
     "bash": null,
     "evasion": [
-      0.1,
-      0.2,
-      0.3,
-      0.4
+      0.08,
+      0.16,
+      0.24,
+      0.32
     ],
     "ias": null,
     "bonusDmg": null

@@ -133,7 +133,7 @@
     #item-inspect, #modal-item-inspect { overflow-wrap: anywhere; }
     #item-modal > div, #hero-modal > div { max-height: 92dvh; }
     #item-modal > div > div:not(#modal-item-list), #hero-modal > div > div:not(#hero-modal-list) { flex-shrink: 0; }
-    #modal-item-inspect { max-height: 150px; overflow-y: auto; }
+    #modal-item-inspect { height: 150px; max-height: 150px; overflow-y: auto; scrollbar-gutter: stable; }
     #modal-item-list, #hero-modal-list { min-height: 0; }
     #item-search, #hero-search { min-width: 0; min-height: 40px; }
     #item-sort button { min-height: 36px; }
@@ -159,7 +159,7 @@
       #item-modal > div > div:first-child > div, #hero-modal h3 { flex: 1; }
       #item-search, #hero-search { order: 3; flex-basis: 100%; max-width: none; }
       #item-modal > div > div:first-child > button, #hero-modal > div > div:first-child > button { width: 40px; height: 40px; }
-      #modal-item-inspect { max-height: 110px; }
+      #modal-item-inspect { height: 110px; max-height: 110px; }
       #item-filter-chips { flex-basis: 100%; max-height: 88px; overflow-y: auto; }
       #item-modal .gold-dual + div button { min-height: 32px; }
       #item-modal label { padding-bottom: 0; }
@@ -405,7 +405,7 @@
               <div>• 物理減傷 = 0.06A / (1+0.06|A|)（負甲為增傷）</div>
               <div>• 閃避取最大值，命中 = 1 − min(95%, 閃避)</div>
               <div>• HP = 基礎 + 力量×25；MP = 智慧×12 + 裝備法力</div>
-              <div>• 回血 = 力量×0.05／秒；回魔 = 智力×0.05／秒</div>
+              <div>• 回血 = 力量×0.05／秒；回魔 = (智慧×0.06＋0.01)×(1＋Σ物品回魔加成%)／秒</div>
             </div>
           </div>
         </div>
@@ -506,6 +506,7 @@
                 <div class="text-gray-400 text-[11px]">攻擊速度 / 攻擊間隔</div>
                 <div class="font-mono-num font-bold text-amber-300 mt-0.5"><span id="atk-cooldown">1.70</span> 秒/下</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">+<span id="atk-ias">0</span>% 攻速 (<span id="atk-aps">0.59</span> 下/秒)</div>
+                <div class="text-[11px] text-gray-400 font-mono-num mt-1" title="有效 BAT = 原始 BAT ÷ 攻速倍率 × BAT 倍率；攻擊間隔再套用敏捷與百分比攻速">有效 BAT: <strong id="atk-bat" class="text-amber-300 whitespace-nowrap">1.80s</strong></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效暴擊期望倍率</div>
@@ -555,7 +556,7 @@
                 <div id="atk-agi-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div>
-                <div>智慧: <strong id="atk-int" class="text-red-300">0</strong> <span class="text-emerald-400" id="atk-int-green">+0</span>　BAT: <strong id="atk-bat" class="text-gray-200">1.80s</strong></div>
+                <div>智慧: <strong id="atk-int" class="text-red-300">0</strong> <span class="text-emerald-400" id="atk-int-green">+0</span></div>
                 <div id="atk-int-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
             </div>
@@ -665,6 +666,7 @@
                 <div class="text-gray-400 text-[11px]">攻擊速度 / 攻擊間隔</div>
                 <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="def-cooldown">1.70</span> 秒/下</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">+<span id="def-ias">0</span>% 攻速 (<span id="def-aps">0.59</span> 下/秒)</div>
+                <div class="text-[11px] text-gray-400 font-mono-num mt-1" title="有效 BAT = 原始 BAT ÷ 攻速倍率 × BAT 倍率；攻擊間隔再套用敏捷與百分比攻速">有效 BAT: <strong id="def-bat" class="text-sky-300 whitespace-nowrap">1.80s</strong></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效暴擊期望倍率</div>
@@ -714,7 +716,7 @@
                 <div id="def-agi-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
               <div>
-                <div>智慧: <strong id="def-int" class="text-red-300">0</strong> <span class="text-emerald-400" id="def-int-green">+0</span>　BAT: <strong id="def-bat" class="text-gray-200">1.80s</strong></div>
+                <div>智慧: <strong id="def-int" class="text-red-300">0</strong> <span class="text-emerald-400" id="def-int-green">+0</span></div>
                 <div id="def-int-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words"></div>
               </div>
             </div>
@@ -830,7 +832,7 @@
           <button type="button" data-item-sort="price" onclick="setItemSort('price')" class="item-sort-btn" aria-pressed="true">價錢</button>
           <button type="button" data-item-sort="cp" onclick="setItemSort('cp')" class="item-sort-btn" aria-pressed="false">性價比</button>
           <button type="button" data-item-sort="dps" onclick="setItemSort('dps')" class="item-sort-btn" aria-pressed="false">DPS貢獻</button>
-          <button type="button" id="item-sort-direction" onclick="toggleItemSortDirection()" class="px-3 py-1 rounded text-xs font-medium bg-gray-800 text-amber-200 border border-gray-700" aria-pressed="false" title="順序：低→高；點擊切換為逆序">↑ 順序</button>
+          <button type="button" id="item-sort-direction" onclick="toggleItemSortDirection()" class="px-3 py-1 rounded text-xs font-medium bg-gray-800 text-amber-200 border border-gray-700" aria-pressed="true" title="逆序：高→低；點擊切換為順序">↓ 逆序</button>
         </div>
       </div>
       <div class="px-4 pt-3 pb-2 flex flex-wrap gap-1.5 border-b border-gray-800 bg-[#13161d]">

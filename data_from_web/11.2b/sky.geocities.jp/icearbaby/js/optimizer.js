@@ -130,7 +130,7 @@ const EquipmentOptimizer = (() => {
       if (crits.some(effect => effect.chance<0 || effect.chance>1 || effect.mult<1) ||
         stream.some(effect => effect.kind==='bash' && (effect.chance<0 || effect.chance>1 || effect.dmg<0)) ||
         (attackBon.attackBasePct||0)<-1 || attack.avg[0]<0 || attack.aps[0]<0) return Infinity;
-      let critRange=point(crit.mult),bashRange=point(expectedBash(stream).e);
+      let critRange=point(crit.mult),critBonusRange=point(crit.bonusDmg),bashRange=point(expectedBash(stream).e);
       const poisonPack=pickChronicPoison(stream,attackBon.list);
       let poisonRange=point(poisonPack.dps);
       let orbRange;
@@ -138,6 +138,7 @@ const EquipmentOptimizer = (() => {
       if (attackFuture.count){
         const optimistic=crits.concat(Array.from({length:attackFuture.count},() => ({chance:attackFuture.critChance,mult:Math.max(1,attackFuture.critMult)}))).sort((left,right) => left.mult-right.mult);
         critRange=[1,expectedCritMult(optimistic).mult];
+        critBonusRange=[0,crits.reduce((total,effect) => total+effect.chance*(effect.bonusDmg||0),0)];
         bashRange=[0,stream.filter(effect => effect.kind==='bash').reduce((total,effect) => total+effect.chance*effect.dmg,0)+attackFuture.bash];
         poisonRange=poisonPack.suppressedBy ? point(0) : [0,Math.max(attackFuture.poisonTruePerSec,...stream.filter(effect => effect.kind==='poison').map(effect => effect.dps),0)];
         orbRange=[0,Math.max(attackFuture.orb,...orbs.map(effect => effect.chance*effect.dmg),0)*(1-crit.chance)];
@@ -152,7 +153,7 @@ const EquipmentOptimizer = (() => {
         if (!fx.onHitDmg || fx.trueHitDmg || fx.indepTruePerSec || fx.indepMagicPerSec || fx.poisonTruePerSec) return total;
         return total+prdRate(fxAt(fx.onHitChance==null?1:fx.onHitChance,effect.lvl))*fxAt(fx.onHitDmg,effect.lvl);
       },0);
-      const base=add(multiply(attack.avg,critRange),bashRange,point(trueHit+onHit));
+      const base=add(multiply(attack.avg,critRange),critBonusRange,bashRange,point(trueHit+onHit));
       const packets=collectPhysicalHits(1,attackBon.list);
       if (base[0]<0 || packets.list.some(effect => effect.chance<0 || effect.chance>1 || effect.pct<0)) return Infinity;
       const blocks=(defenseBon?.blockSources||[]).concat(defenseItems.filter(item => item?.blockAmt && item.blockChance).map(item => ({amount:item.blockAmt,chance:prdRate(item.blockChance)})));
