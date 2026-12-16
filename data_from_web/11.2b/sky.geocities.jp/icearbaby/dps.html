@@ -61,7 +61,7 @@
     .live-summary { position: sticky; top: 0; z-index: 30; background: rgba(15,18,24,.96); border-bottom: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(14px); }
     .summary-layout { display: flex; align-items: center; gap: 20px; padding: 12px 16px; }
     .summary-direction { flex: 1; min-width: 0; }
-    .summary-metrics { display: flex; align-items: center; gap: 20px; }
+    .summary-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; min-width: 0; }
     .summary-metric { white-space: nowrap; }
     .summary-label { display: block; font-size: 11px; color: #9ca3af; }
     .summary-value { font-size: 17px; font-weight: 700; }
@@ -141,7 +141,7 @@
     @media (max-width: 1023px) {
       .summary-layout { flex-wrap: wrap; gap: 8px 16px; }
       .summary-direction { flex-basis: calc(100% - 100px); }
-      .summary-metrics { flex: 1; gap: 18px; }
+      .summary-metrics { flex: 1 1 100%; gap: 8px 18px; }
       .summary-nav { margin-left: auto; }
       .summary-secondary { display: none; }
     }
@@ -252,15 +252,14 @@
   <section class="live-summary" aria-label="即時輸出摘要">
     <div class="summary-layout max-w-7xl mx-auto">
       <div class="summary-direction">
-        <span class="summary-label">目前攻擊方向</span>
+        <span class="summary-label">檢視英雄（不改出裝目標）</span>
         <div id="summary-direction" class="text-sm text-white font-semibold truncate">—</div>
       </div>
-      <button type="button" id="summary-switch" class="summary-switch" onclick="setFocusSide(otherSide(state.focusSide))" aria-label="切換攻擊方向">⇄ 切換</button>
+      <button type="button" id="summary-switch" class="summary-switch" onclick="setFocusSide(otherSide(state.focusSide))" aria-label="切換檢視英雄">⇄ 檢視</button>
       <div class="summary-metrics">
-        <div class="summary-metric summary-primary"><span class="summary-label">總 DPS</span><span id="summary-total" class="summary-value font-mono-num">0.0</span></div>
-        <div class="summary-metric summary-secondary"><span class="summary-label">物理／魔法／真傷</span><span class="summary-value font-mono-num"><span id="summary-physical">0.0</span>／<span id="summary-magic">0.0</span>／<span id="summary-true" class="text-violet-300">0.0</span></span></div>
-        <div class="summary-metric summary-secondary"><span class="summary-label">吸血 HPS</span><span id="summary-hps" class="summary-value font-mono-num text-red-300">0.0</span></div>
-        <div class="summary-metric"><span class="summary-label">預估擊殺</span><span class="summary-value font-mono-num"><span id="summary-ttk">—</span><span class="text-xs text-gray-400"> 秒</span></span></div>
+        <div class="summary-metric summary-primary"><span class="summary-label">左→右／右→左 DPS</span><span class="summary-value font-mono-num"><span id="summary-duel-left">—</span>／<span id="summary-duel-right">—</span></span></div>
+        <div class="summary-metric"><span class="summary-label">對攻結果／結束時間</span><span class="text-xs text-amber-200"><span id="summary-duel-outcome">—</span> · <span id="summary-duel-time">—</span></span></div>
+        <div class="summary-metric"><span class="summary-label">左方／右方剩血</span><span id="summary-duel-hp" class="text-xs font-mono-num">—</span></div>
       </div>
       <nav class="summary-nav" aria-label="跳至設定與結果">
         <a class="summary-results-link" href="#combat-results">結果</a>
@@ -289,7 +288,7 @@
           <button type="button" id="focus-attacker" onclick="setFocusSide('attacker')" class="focus-chip focus-chip-on rounded-lg px-2.5 py-1.5 flex items-center gap-2 text-left">
             <img id="focus-atk-img" src="" alt="" class="w-8 h-8 rounded object-cover bg-black/40">
             <span class="min-w-0">
-              <span class="block text-[10px] text-amber-300">左方</span>
+              <span class="block text-[10px] text-amber-300">檢視左方英雄</span>
               <span id="focus-atk-name" class="block text-xs text-white truncate max-w-[9rem]">—</span>
             </span>
           </button>
@@ -297,7 +296,7 @@
           <button type="button" id="focus-defender" onclick="setFocusSide('defender')" class="focus-chip rounded-lg px-2.5 py-1.5 flex items-center gap-2 text-left">
             <img id="focus-def-img" src="" alt="" class="w-8 h-8 rounded object-cover bg-black/40">
             <span class="min-w-0">
-              <span class="block text-[10px] text-sky-300">右方</span>
+              <span class="block text-[10px] text-sky-300">檢視右方英雄</span>
               <span id="focus-def-name" class="block text-xs text-white truncate max-w-[9rem]">—</span>
             </span>
           </button>
@@ -308,7 +307,14 @@
 
       <div id="engine-diagnostics-panel" class="mb-4 space-y-2"></div>
 
-      <p class="text-xs text-gray-500 mb-3">普攻期望值比較，非完整技能連招或雙方對戰模擬。調整配裝後，上方摘要即時同步。</p>
+      <p class="text-xs text-gray-500 mb-3">對攻為滿血同時交戰的固定期望 DPS＋回血＋有效吸血估算，不是實戰勝率或完整技能連招模擬。下方詳細傷害依檢視英雄顯示。</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 text-sm" role="status" aria-label="雙向輸出與對攻結果">
+        <div class="p-3 rounded bg-black/20"><div class="text-xs text-gray-400">左→右／右→左 DPS</div><span id="res-duel-left">—</span>／<span id="res-duel-right">—</span></div>
+        <div class="p-3 rounded bg-black/20"><div class="text-xs text-gray-400">對攻結果／結束時間</div><span id="res-duel-outcome">—</span> · <span id="res-duel-time">—</span></div>
+        <div class="p-3 rounded bg-black/20"><div class="text-xs text-gray-400">左方／右方剩血</div><span id="res-duel-hp">—</span></div>
+        <div class="p-3 rounded bg-black/20"><div class="text-xs text-gray-400">左方／右方取勝效率</div><span id="res-duel-score-left">—</span>／<span id="res-duel-score-right">—</span></div>
+      </div>
+      <p id="res-duel-rates" class="text-xs text-gray-400 mb-3">—</p>
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div class="dps-card bg-gradient-to-br from-amber-950/40 via-[#1a1e27] to-[#14171f] border border-amber-500/40 rounded-xl p-4 relative">
           <div class="text-xs font-medium text-amber-300/90 flex items-center justify-between">
@@ -465,13 +471,19 @@
                 <button type="button" id="atk-redo" onclick="redoLoadout('attacker')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="重做已取消的裝備變更">重做</button>
               </span>
             </div>
+            <div role="group" aria-label="左方出裝目標" class="flex flex-wrap gap-1.5 mb-2">
+              <button type="button" data-objective-side="attacker" data-objective="dps" onclick="setObjective('attacker','dps')" aria-pressed="true">DPS貢獻</button>
+              <button type="button" data-objective-side="attacker" data-objective="reduction" onclick="setObjective('attacker','reduction')" aria-pressed="false">減傷DPS</button>
+              <button type="button" data-objective-side="attacker" data-objective="duel" onclick="setObjective('attacker','duel')" aria-pressed="false">對攻獲勝</button>
+              <button type="button" id="atk-recalculate-combat" onclick="updateAll()" title="按目前雙方裝備重新計算對戰結果，不更換裝備" class="ml-auto min-h-11 rounded border border-amber-500/40 bg-amber-950/30 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/40">重新計算</button>
+            </div>
             <p id="atk-cp-help" class="text-xs text-amber-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
             <div class="mb-3 p-2.5 rounded-lg bg-[#12141a] border border-gray-800 space-y-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                   <input id="atk-smart-on" type="checkbox" onchange="toggleSmart('attacker')" class="accent-amber-400">
-                  智能出裝（未鎖欄 DPS 最大）
+                  <span id="atk-smart-label">智能出裝（DPS貢獻）</span>
                 </label>
                 <button type="button" id="atk-lock-shoes-water" onclick="lockShoesAndMagicWater('attacker')" class="min-h-11 px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 hover:bg-amber-500/25" title="第5格放入百里長靴、第6格放入抗魔法藥劑，並鎖定及顯示這兩格">鎖定鞋和魔水</button>
               </div>
@@ -625,13 +637,19 @@
                 <button type="button" id="def-redo" onclick="redoLoadout('defender')" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 border border-gray-700 text-gray-300 disabled:opacity-30" title="重做已取消的裝備變更">重做</button>
               </span>
             </div>
+            <div role="group" aria-label="右方出裝目標" class="flex flex-wrap gap-1.5 mb-2">
+              <button type="button" data-objective-side="defender" data-objective="dps" onclick="setObjective('defender','dps')" aria-pressed="false">DPS貢獻</button>
+              <button type="button" data-objective-side="defender" data-objective="reduction" onclick="setObjective('defender','reduction')" aria-pressed="true">減傷DPS</button>
+              <button type="button" data-objective-side="defender" data-objective="duel" onclick="setObjective('defender','duel')" aria-pressed="false">對攻獲勝</button>
+              <button type="button" id="def-recalculate-combat" onclick="updateAll()" title="按目前雙方裝備重新計算對戰結果，不更換裝備" class="ml-auto min-h-11 rounded border border-sky-500/40 bg-sky-950/30 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-900/40">重新計算</button>
+            </div>
             <p id="def-cp-help" class="text-xs text-sky-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
             <div class="mb-3 p-2.5 rounded-lg bg-[#12141a] border border-gray-800 space-y-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                   <input id="def-smart-on" type="checkbox" onchange="toggleSmart('defender')" class="accent-sky-400">
-                  智能出裝（未鎖欄，令來攻 DPS 最低）
+                  <span id="def-smart-label">智能出裝（減傷DPS）</span>
                 </label>
                 <button type="button" id="def-lock-shoes-water" onclick="lockShoesAndMagicWater('defender')" class="min-h-11 px-2.5 py-1 rounded bg-sky-500/15 border border-sky-500/40 text-xs text-sky-200 hover:bg-sky-500/25" title="第5格放入百里長靴、第6格放入抗魔法藥劑，並鎖定及顯示這兩格">鎖定鞋和魔水</button>
               </div>
@@ -834,6 +852,8 @@
             <label for="item-metric" class="text-gray-400">比較指標</label>
             <select id="item-metric" onchange="setItemMetric(this.value)" aria-describedby="item-metric-hint" class="bg-[#13161d] border border-gray-700 rounded px-2 py-1 text-xs text-amber-200">
               <option value="dps" selected>DPS</option>
+              <option value="reduction">減傷DPS</option>
+              <option value="duel">取勝效率</option>
               <option value="avg">總攻擊力</option>
               <option value="ias">攻速</option>
               <option value="armor">總護甲</option>

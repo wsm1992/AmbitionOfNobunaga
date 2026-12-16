@@ -479,8 +479,11 @@
       return evaluateCombatDps(createCombatSnapshot(atkSide, defSide), aItems, dItems);
     }
     function evaluateCombatDps(context, aItems, dItems){
+      return evaluateCombatResult(context, aItems, dItems).dps;
+    }
+    function evaluateCombatResult(context, aItems, dItems){
       const ah = context.attacker;
-      if (!ah) return 0;
+      if (!ah) return {dps:0, physical:0, magic:0, trueDamage:0, hps:0, attacker:null, defender:null};
       const dh = context.defender;
       const aBon = context.attackerBonuses;
       const dBon = context.defenderBonuses;
@@ -519,7 +522,43 @@
         const n = fxAt(a.fx.cloneN || [1], a.lvl) || 1;
         cloneMul += n * fxAt(a.fx.cloneAtk, a.lvl);
       });
-      return physAfter * ast.aps * cloneMul + magicAfter * ast.aps + dots.magicPerSec + poisonPack.dps + dots.truePerSec + dots.trueHitDps;
+      const physical = physAfter * ast.aps * cloneMul;
+      const magic = magicAfter * ast.aps + dots.magicPerSec;
+      const trueDamage = poisonPack.dps + dots.truePerSec + dots.trueHitDps;
+      const dps = physAfter * ast.aps * cloneMul + magicAfter * ast.aps + dots.magicPerSec + poisonPack.dps + dots.truePerSec + dots.trueHitDps;
+      return {dps, physical, magic, trueDamage, hps:physAfter * (ast.ls||0) * ast.aps, attacker:ast, defender:dst};
+    }
+    function createObjectiveSnapshot(side){
+      const incoming=createCombatSnapshot(otherSide(side), side);
+      const opponent=incoming.attacker ? heroStats(incoming.attacker, incoming.attackerLevel, activeItems(otherSide(side)), 0, incoming.attackerBonuses, incoming.defenderBonuses, incoming.agilityRatio) : null;
+      return {outgoing:createCombatSnapshot(side, otherSide(side)), incoming, duelReferenceHp:opponent?.hp??null, duelScoreVersion:'efficiency-v1'};
+    }
+    function duelFromRates(hp, opponentHp, loss, opponentLoss, referenceHp=opponentHp){
+      if (![hp,opponentHp,loss,opponentLoss,referenceHp].every(Number.isFinite) || hp<=0 || opponentHp<=0 || referenceHp<=0) return null;
+      loss = Math.max(0, loss);
+      opponentLoss = Math.max(0, opponentLoss);
+      const death = loss>0 ? hp/loss : Infinity;
+      const opponentDeath = opponentLoss>0 ? opponentHp/opponentLoss : Infinity;
+      const time = Math.min(death, opponentDeath);
+      if (!Number.isFinite(time)) return {outcome:'stalemate', time:null, hp, opponentHp, score:-100, loss, opponentLoss, referenceHp};
+      let remaining = Math.max(0, Math.min(hp, hp-loss*time));
+      let opponentRemaining = Math.max(0, Math.min(opponentHp, opponentHp-opponentLoss*time));
+      if (remaining <= 1e-10*Math.max(1,hp)) remaining=0;
+      if (opponentRemaining <= 1e-10*Math.max(1,opponentHp)) opponentRemaining=0;
+      const outcome = remaining>0 ? 'win' : opponentRemaining>0 ? 'loss' : 'draw';
+      const score=outcome==='win' ? 100/(1+time) : outcome==='loss' ? -100*(opponentRemaining/referenceHp) : 0;
+      return {outcome, time, hp:remaining, opponentHp:opponentRemaining, score, loss, opponentLoss, referenceHp};
+    }
+    function evaluateLoadoutObjective(context, mine, opponent, objective){
+      if (objective==='reduction') return {score:-evaluateCombatDps(context.incoming, opponent, mine), duel:null};
+      if (objective!=='duel') return {score:evaluateCombatDps(context.outgoing, mine, opponent), duel:null};
+      if (!context.outgoing.attacker || !context.outgoing.defender) return {score:null, duel:null};
+      const outgoing = evaluateCombatResult(context.outgoing, mine, opponent);
+      const incoming = evaluateCombatResult(context.incoming, opponent, mine);
+      const duel = duelFromRates(outgoing.attacker.hp, incoming.attacker.hp,
+        incoming.dps-outgoing.attacker.hpRegen-outgoing.hps,
+        outgoing.dps-incoming.attacker.hpRegen-incoming.hps, context.duelReferenceHp??incoming.attacker.hp);
+      return {score:duel?.score??null, duel, outgoing, incoming};
     }
 
     function itemsForced(side, index, hiddenFlag){
@@ -530,26 +569,16 @@
 
     function slotCpList(side, otherItems){
       const cps = [];
-      const atk = state.focusSide || 'attacker';
-      const def = otherSide(atk);
-      state[side].slots.forEach((id, i) => {
-        const it = id ? ITEMS[id] : null;
-        if (!it) { cps[i] = null; return; }
-        let aOn, aOff, dOn, dOff;
-        if (side===atk) {
-          aOn  = itemsForced(atk, i, false);
-          aOff = itemsForced(atk, i, true);
-          dOn = dOff = otherItems;
-        } else {
-          aOn = aOff = otherItems;
-          dOn  = itemsForced(def, i, false);
-          dOff = itemsForced(def, i, true);
-        }
-        const dpsOn  = computeTotalDps(aOn,  dOn,  atk, def);
-        const dpsOff = computeTotalDps(aOff, dOff, atk, def);
-        const contrib = (side===atk) ? (dpsOn - dpsOff) : (dpsOff - dpsOn);
-        cps[i] = {dps: contrib, cp: contrib / (it.price / 1000)};
+      const context = createObjectiveSnapshot(side);
+      const objective = state[side].objective || (side==='attacker' ? 'dps' : 'reduction');
+      state[side].slots.forEach((id, index) => {
+        const item = id ? ITEMS[id] : null;
+        if (!item) { cps[index] = null; return; }
+        const on = evaluateLoadoutObjective(context, itemsForced(side, index, false), otherItems, objective);
+        const off = evaluateLoadoutObjective(context, itemsForced(side, index, true), otherItems, objective);
+        const contribution = Number.isFinite(on.score) && Number.isFinite(off.score) ? on.score-off.score : null;
+        cps[index] = {dps:contribution, cp:Number.isFinite(contribution) && item.price>0 ? contribution/(item.price/1000) : null,
+          duel:on.duel, reversal:on.duel?.outcome==='win' && off.duel?.outcome==='loss'};
       });
       return cps;
     }
-

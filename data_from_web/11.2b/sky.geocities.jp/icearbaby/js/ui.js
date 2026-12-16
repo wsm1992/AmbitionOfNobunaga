@@ -9,8 +9,12 @@
     let itemSort = 'price';
     let itemSortDescending = true;
     let itemMetric = 'dps';
+    const itemMetricsBySide = {attacker:null, defender:null};
+    const OBJECTIVES = {dps:'DPS貢獻', reduction:'減傷DPS', duel:'對攻獲勝'};
     const ITEM_METRICS = {
       dps: {label:'DPS', scale:1, unit:'', digits:1},
+      reduction: {label:'減傷DPS', scale:1, unit:'', digits:1},
+      duel: {label:'取勝效率', scale:1, unit:' 分', digits:2},
       avg: {label:'總攻擊力', key:'avg', scale:1, unit:'', digits:1},
       ias: {label:'攻速', key:'ias', scale:1, unit:' 百分點', digits:1},
       armor: {label:'總護甲', key:'armor', scale:1, unit:' 甲', digits:1},
@@ -24,8 +28,8 @@
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
-      attacker: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
-      defender: { heroId: null, lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
+      attacker: { heroId: null, objective:'dps', lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
+      defender: { heroId: null, objective:'reduction', lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
       inspectId: null
     };
     const SAVE_KEY = 'nobunaga-dps-11.2b-v1';
@@ -53,6 +57,28 @@
       state.focusSide = (side==='defender') ? 'defender' : 'attacker';
       updateAll();
     }
+    function setObjective(side, objective){
+      if (!['attacker','defender'].includes(side) || !Object.hasOwn(OBJECTIVES, objective) || state[side].objective===objective) return;
+      stopSmartSearch();
+      state[side].objective=objective;
+      itemMetricsBySide[side]=objective;
+      if (modalSide===side) {
+        itemMetric=objective;
+        if (!$('item-modal').classList.contains('hidden')) renderItemModal();
+      }
+      updateAll();
+      if (state[side].smartOn) smartOptimize(side);
+    }
+    function formatDuelScore(score){
+      return Number.isFinite(score) ? (score>0?'+':'')+score.toFixed(2)+' 分' : '—';
+    }
+    function formatDuel(duel){
+      if (!duel) return '—（對攻需要雙方皆為英雄）';
+      const score='取勝效率 '+formatDuelScore(duel.score)+' · ';
+      if (duel.outcome==='win') return score+'勝利：'+duel.time.toFixed(2)+' 秒，自己剩 '+duel.hp.toFixed(1)+' HP';
+      if (duel.outcome==='loss') return score+'落敗：對方剩 '+duel.opponentHp.toFixed(1)+' HP';
+      return score+(duel.outcome==='draw' ? '同歸於盡' : '雙方打不死');
+    }
     function dummyStats(){
       return {str:0,agi:0,int:0,strWhite:0,strGreen:0,agiWhite:0,agiGreen:0,intWhite:0,intGreen:0,white:0,green:0,avg:0,ias:0,cd:0,aps:0,armor:+$('dummy-armor').value, hp:+$('dummy-hp').value,
               mp:0,hpRegen:0,mpRegen:0,eva:0, mres:(+$('dummy-mres').value)/100, ls:0, primary:0, dice:0};
@@ -61,6 +87,7 @@
       const s = state[side];
       return {
         heroId: s.heroId,
+        objective:s.objective,
         lvl: s.lvl,
         timing: s.timing,
         skillOn: Object.assign({}, s.skillOn||{}),
@@ -99,6 +126,7 @@
       }
       const s = state[side];
       s.heroId = heroId;
+      s.objective = Object.hasOwn(OBJECTIVES, data.objective) ? data.objective : side==='attacker' ? 'dps' : 'reduction';
       s.lvl = Math.max(1, Math.min(35, +data.lvl || 18));
       s.timing = data.timing==='late' ? 'late' : 'early';
       s.orbPick = data.orbPick|0;
@@ -448,6 +476,8 @@
     }
     function openItemModal(side, slot){
       modalSide = side; modalSlot = slot;
+      itemMetric=itemMetricsBySide[side] || state[side].objective;
+      itemMetricsBySide[side]=itemMetric;
       $('modal-target-label').textContent = (side==='attacker'?'左方':'右方') + ' 欄位 ' + (slot+1);
       const cur = state[side].slots[slot];
       if (cur) inspectItem(cur);
@@ -515,28 +545,17 @@
     }
     function candidateSlotCp(it){
       if (!it) return null;
-      const side = modalSide;
-      const slot = modalSlot;
-      const atk = state.focusSide || 'attacker';
-      const def = otherSide(atk);
-      let aOn, aOff, dOn, dOff;
-      if (side===atk){
-        aOn  = itemsWithSlot(atk, slot, it.id, false);
-        aOff = itemsWithSlot(atk, slot, it.id, true);
-        dOn = dOff = activeItems(def);
-      } else {
-        aOn = aOff = activeItems(atk);
-        dOn  = itemsWithSlot(def, slot, it.id, false);
-        dOff = itemsWithSlot(def, slot, it.id, true);
-      }
-      const dpsOn  = computeTotalDps(aOn,  dOn,  atk, def);
-      const dpsOff = computeTotalDps(aOff, dOff, atk, def);
-      const contrib = (side===atk) ? (dpsOn - dpsOff) : (dpsOff - dpsOn);
-      const cp = it.price>0 ? contrib / (it.price / 1000) : null;
-      return {dps: contrib, cp};
+      const values=candidateSlotMetric(it, createItemMetricContext());
+      return {dps:values.contribution, cp:values.cp, duel:values.duel};
     }
     function createItemMetricContext(){
-      if (itemMetric==='dps') return null;
+      if (Object.hasOwn(OBJECTIVES, itemMetric)) {
+        const side=modalSide;
+        const snapshot=createObjectiveSnapshot(side);
+        const opponent=activeItems(otherSide(side));
+        const baseline=evaluateLoadoutObjective(snapshot, itemsWithSlot(side, modalSlot, null, true), opponent, itemMetric);
+        return {side, slot:modalSlot, snapshot, opponent, baseline};
+      }
       const side = modalSide;
       const hero = resolveHero(side);
       if (!hero) return null;
@@ -551,9 +570,12 @@
     }
     function candidateSlotMetric(it, context){
       if (!it) return null;
-      if (itemMetric==='dps') {
-        const values = candidateSlotCp(it);
-        return {contribution:values.dps, cp:values.cp};
+      if (Object.hasOwn(OBJECTIVES, itemMetric)) {
+        if (!context) context=createItemMetricContext();
+        const result=evaluateLoadoutObjective(context.snapshot, itemsWithSlot(context.side, context.slot, it.id, false), context.opponent, itemMetric);
+        const contribution=Number.isFinite(result.score) && Number.isFinite(context.baseline.score) ? result.score-context.baseline.score : null;
+        return {contribution, cp:Number.isFinite(contribution) && it.price>0 ? contribution/(it.price/1000) : null,
+          duel:result.duel, reversal:result.duel?.outcome==='win' && context.baseline.duel?.outcome==='loss'};
       }
       if (!context) return {contribution:null, cp:null};
       const stats = heroStats(context.hero, context.level, itemsWithSlot(context.side, context.slot, it.id, false), 0, context.bonuses, context.opponentBonuses);
@@ -570,6 +592,7 @@
     function setItemMetric(metric){
       if (!Object.hasOwn(ITEM_METRICS, metric)) return;
       itemMetric = metric;
+      itemMetricsBySide[modalSide]=metric;
       renderItemModal();
     }
     function setItemSort(sort){
@@ -641,17 +664,18 @@
       directionButton.setAttribute('aria-pressed', itemSortDescending);
       const box = $('modal-item-list');
       box.innerHTML = '';
-      const asAtk = modalSide === (state.focusSide || 'attacker');
       const metric = ITEM_METRICS[itemMetric];
-      const isDps = itemMetric==='dps';
-      const cpLabel = isDps ? (asAtk ? '輸出性價比' : '減傷性價比') : metric.label+'性價比';
-      const contributionLabel = isDps ? (asAtk ? 'DPS貢獻' : '減少來攻DPS') : metric.label+'貢獻';
-      const contributionTitle = contributionLabel+'＝'+(isDps && !asAtk ? '空欄來攻 DPS − 裝備後來攻 DPS' : '裝備後數值 − 空欄數值');
+      const isDuel=itemMetric==='duel';
+      const cpLabel = itemMetric==='dps' ? '輸出性價比' : itemMetric==='reduction' ? '減傷性價比' : metric.label+'性價比';
+      const contributionLabel = itemMetric==='reduction' ? '減少來攻DPS' : metric.label+'貢獻';
+      const contributionTitle = contributionLabel+'＝'+(itemMetric==='reduction' ? '空欄來攻 DPS − 裝備後來攻 DPS' : isDuel ? '裝備後取勝效率 − 空欄取勝效率（分）' : '裝備後數值 − 空欄數值');
       const cpTitle = cpLabel+'＝貢獻 ÷（價錢／1000）';
       $('item-metric').value = itemMetric;
-      $('item-metric-hint').textContent = !isDps && !resolveHero(modalSide)
-        ? '請先選擇此側英雄，才能計算面板指標貢獻；價錢排序仍可使用。'
-        : sort==='price' ? '價錢排序不受比較指標影響。' : contributionTitle+'；'+cpTitle+'。';
+      $('item-metric-hint').textContent = isDuel && (!resolveHero(modalSide) || !resolveHero(otherSide(modalSide)))
+        ? '對攻需要雙方皆為英雄；木樁或未選英雄時對戰結果為 —，仍可按價錢排序。'
+        : !Object.hasOwn(OBJECTIVES,itemMetric) && !resolveHero(modalSide)
+          ? '請先選擇此側英雄，才能計算面板指標貢獻；價錢排序仍可使用。'
+          : contributionTitle+'；'+cpTitle+'。'+(isDuel ? '取勝效率：勝利100÷（1＋擊殺秒數），落敗−100×對方剩血÷固定對方滿血，同歸0、僵局−100；勝利先、能贏時越快越好、落敗時對方剩血越少越好，同分勝利先比擊殺時間，再比自身剩血。貢獻是分數差，不是HP差、DPS或勝率；性價比是金額效率，不等於最快取勝。' : '')+(sort==='price' ? '價錢排序不受比較指標影響。' : '');
       const matchQuery = (it) => {
         if (!textMatch(q, [it.name, it.shop, it.desc, it.cat, it.base, String(it.price||'')])) return false;
         const p = it.price||0;
@@ -669,7 +693,7 @@
         list = Object.values(ITEMS).filter(matchQuery);
         widened = list.length > 0;
       }
-      const needMetrics = sort==='cp' || sort==='contribution';
+      const needMetrics = sort==='cp' || sort==='contribution' || isDuel;
       const valueMap = {};
       if (needMetrics) {
         const context = createItemMetricContext();
@@ -681,7 +705,12 @@
         const firstValid = Number.isFinite(firstValue);
         const secondValid = Number.isFinite(secondValue);
         if (!firstValid || !secondValid) return Number(secondValid) - Number(firstValid);
-        return (firstValue - secondValue) * (itemSortDescending ? -1 : 1);
+        const direction=itemSortDescending ? -1 : 1;
+        if (isDuel && sort==='contribution') {
+          const quality=EquipmentOptimizer.compareQuality({score:firstValue,duel:valueMap[first.id].duel},{score:secondValue,duel:valueMap[second.id].duel});
+          return quality*direction || (first.price||0)-(second.price||0) || (first.id<second.id?-1:first.id>second.id?1:0);
+        }
+        return (firstValue - secondValue) * direction;
       });
       const addItemBtn = (it) => {
         const card = document.createElement('div');
@@ -689,7 +718,7 @@
         card.onmouseenter = () => paintInspect(it);
         card.onmouseleave = () => paintInspect(state.inspectId ? ITEMS[state.inspectId] : null);
         const values = needMetrics ? valueMap[it.id] : null;
-        const cpHtml = !values ? '' : `<div class="item-metric-values text-[11px] font-mono-num break-words ${asAtk?'text-amber-300':'text-sky-300'}"><span class="block" title="${escHtml(contributionTitle)}">${contributionLabel} ${formatItemContribution(values.contribution, metric)}</span><span class="block" title="${escHtml(cpTitle)}">${cpLabel} ${Number.isFinite(values.cp)?values.cp.toFixed(2):'—'}</span></div>`;
+        const cpHtml = !values ? '' : `<div class="item-metric-values text-[11px] font-mono-num break-words ${values.contribution<0?'text-red-300':'text-amber-300'}">${isDuel ? '<span class="block">'+(values.reversal?'反勝 · ':'')+escHtml(formatDuel(values.duel))+'</span>' : ''}<span class="block" title="${escHtml(contributionTitle)}">${contributionLabel} ${formatItemContribution(values.contribution, metric)}</span><span class="block" title="${escHtml(cpTitle)}">${cpLabel} ${Number.isFinite(values.cp)?values.cp.toFixed(2):'—'}</span></div>`;
         card.dataset.itemId = it.id;
         card.innerHTML = `<button type="button" class="flex items-center gap-2 w-full text-left" aria-label="裝備 ${escHtml(it.name)}"><img src="${it.img}" alt="${it.name}" class="w-12 h-12 rounded object-cover bg-black/40" onerror="this.style.opacity=0.2">
           <span class="min-w-0"><span class="block text-sm text-white truncate">${it.name}${it.base?basePill(it.base):''}</span>
@@ -847,11 +876,17 @@
     }
     function scoreLoadout(side, slots, hidden){
       const mine = itemsFromIds(slots, hidden);
-      if (side==='attacker') return computeTotalDps(mine, activeItems('defender'), 'attacker', 'defender');
-      return -computeTotalDps(activeItems('attacker'), mine, 'attacker', 'defender');
+      return evaluateLoadoutObjective(createObjectiveSnapshot(side), mine, activeItems(otherSide(side)), state[side].objective).score;
     }
     function syncSmartUi(side){
       const pre = side==='attacker' ? 'atk' : 'def';
+      const objective=state[side].objective;
+      document.querySelectorAll('[data-objective-side="'+side+'"]').forEach(button => {
+        const selected=button.dataset.objective===objective;
+        button.className='min-h-11 px-3 py-1.5 rounded text-xs border '+(selected ? 'bg-amber-500/25 border-amber-400/50 text-amber-200' : 'bg-gray-800 border-gray-700 text-gray-400');
+        button.setAttribute('aria-pressed',String(selected));
+      });
+      if ($(pre+'-smart-label')) $(pre+'-smart-label').textContent='智能出裝（'+OBJECTIVES[objective]+'）';
       const on = $(pre+'-smart-on');
       const sl = $(pre+'-smart-gold');
       const lab = $(pre+'-smart-gold-val');
@@ -866,12 +901,12 @@
       state[side].smartCpTop = top;
       if (topEl) topEl.value = top;
       const openN = ensureLocked(side).filter(x => !x).length;
-      if (note) note.textContent = '未鎖 '+openN+' 欄預算 '+g+' 金（鎖定另計）；快速搜尋取性價比前 '+top+'，完整搜尋不限制候選。';
+      if (note) note.textContent = OBJECTIVES[objective]+'：固定對方目前裝備，僅搜尋此側。未鎖 '+openN+' 欄預算 '+g+' 金（鎖定另計）；快速搜尋取性價比前 '+top+'，完整搜尋不限制候選。'+(objective==='duel' ? '取勝效率為排序分數：胜利100÷（1＋擊殺秒數），落敗−100×對方剩血÷固定對方滿血，同歸0、僵局−100。能贏時越快越好，落敗時對方剩血越少越好；同分勝利先比擊殺時間，再比自己剩血，不是DPS或勝率。完整對攻搜尋可能較慢，可停止。' : '');
       const status=smartStatus[side];
       const progress=$(pre+'-smart-status');
       if (progress){
         const labels={waiting:'等待搜尋',quick:'快速搜尋：目前最佳，尚未證明最優',exact:'完整搜尋：目前最佳，尚未證明最優',optimal:'已證明最優',stopped:'已停止：尚未證明最優',error:'搜尋失敗'};
-        progress.textContent=status ? (labels[status.phase]||'尚未搜尋')+' · '+((status.elapsed||0)/1000).toFixed(1)+' 秒 · '+(status.evaluations||0).toLocaleString()+' 組／'+(status.visited||0).toLocaleString()+' 節點'+(status.fallback?'（分段運算）':'')+(status.message?' · '+status.message:'') : '尚未搜尋';
+        progress.textContent=status ? (labels[status.phase]||'尚未搜尋')+' · '+((status.elapsed||0)/1000).toFixed(1)+' 秒 · '+(status.evaluations||0).toLocaleString()+' 組／'+(status.visited||0).toLocaleString()+' 節點'+(status.fallback?'（分段運算）':'')+(status.best ? ' · 對攻結果：'+formatDuel(status.best.combatDuel??status.best.duel) : '')+(status.message?' · '+status.message:'') : '尚未搜尋';
       }
       const stop=$(pre+'-smart-stop'),restart=$(pre+'-smart-restart');
       if (stop) stop.disabled=!(smartLastSide===side && (smartJob || smartTimer));
@@ -946,7 +981,7 @@
     let smartJob = null, smartSequence = 0, smartApplying = false, smartLastSide = null;
     function smartRequest(side){
       return {
-        side, context:createCombatSnapshot(), catalog:Object.values(ITEMS),
+        side, objective:state[side].objective, context:createObjectiveSnapshot(side), catalog:Object.values(ITEMS),
         slots:state[side].slots.slice(), locked:ensureLocked(side).slice(),
         hidden:(state[side].hidden || Array(6).fill(false)).slice(),
         budget:Math.max(0,state[side].smartGold|0), top:state[side].smartCpTop,
@@ -954,7 +989,7 @@
       };
     }
     function smartContextKey(request){
-      return JSON.stringify({side:request.side,context:request.context,opponent:request.opponentItems,
+      return JSON.stringify({side:request.side,objective:request.objective,context:request.context,opponent:request.opponentItems,
         locked:request.locked,slots:request.slots.map((id,index) => request.locked[index] ? id : null),
         hidden:request.hidden.map((value,index) => request.locked[index] && value)});
     }
@@ -992,8 +1027,8 @@
         const sameContext=status.key===smartFingerprint(smartRequest(side));
         const sameLoadout=status.phase!=='optimal' || (JSON.stringify(status.best?.slots)===JSON.stringify(state[side].slots) && state[side].hidden.every((value,index) => !value || ensureLocked(side)[index]));
         if (sameContext && sameLoadout) continue;
-        if (!smartApplying && !sameContext && smartLastSide===side && state[side].smartOn){queueSmartOptimize(side);return;}
-        status.phase='stopped';status.message='條件已變更；請重新搜尋';
+        if (!sameContext && smartLastSide===side) stopSmartSearch(side);
+        status.phase='stopped';status.message='條件或對方裝備已變更；請重新搜尋';
         syncSmartUi(side);
       }
     }
@@ -1010,16 +1045,16 @@
       if (cost>request.budget) return null;
       const hidden=request.hidden.map((value,index) => request.locked[index] && value);
       const mine=itemsFromIds(slots,hidden);
-      const score=request.side==='attacker'
-        ? evaluateCombatDps(request.context,mine,request.opponentItems)
-        : -evaluateCombatDps(request.context,request.opponentItems,mine);
-      return Number.isFinite(score) ? {slots:slots.slice(),cost,score} : null;
+      const result=evaluateLoadoutObjective(request.context,mine,request.opponentItems,request.objective);
+      if (!Number.isFinite(result.score)) return null;
+      const combatDuel=request.objective==='duel' ? result.duel : evaluateLoadoutObjective(request.context,mine,request.opponentItems,'duel').duel;
+      return {slots:slots.slice(),cost,score:result.score,duel:result.duel,combatDuel};
     }
     function applySmartCandidate(job, candidate){
       if (!candidate || (job.best && !EquipmentOptimizer.better(candidate,job.best))) return;
       job.best=candidate;
       let cached=smartCache.get(job.contextKey)||[];
-      cached=cached.filter(previous => !(candidate.cost<=previous.cost && candidate.score>=previous.score));
+      cached=cached.filter(previous => !(candidate.cost<=previous.cost && EquipmentOptimizer.compareQuality(candidate,previous)>=0));
       cached.push(candidate);
       smartCache.set(job.contextKey,cached.slice(-24));
       if (smartCache.size>16) smartCache.delete(smartCache.keys().next().value);
@@ -1039,7 +1074,7 @@
       if (job.key!==smartFingerprint(smartRequest(job.side))){stopSmartSearch();return;}
       const candidate=smartCandidate(job.request,result.best?.slots);
       if (!candidate){failSmartSearch(job,'搜尋回傳無效的裝備組合');return;}
-      smartStatus[job.side]={...result,key:job.key,fallback:job.fallback};
+      smartStatus[job.side]={...result,best:candidate,key:job.key,fallback:job.fallback};
       applySmartCandidate(job,candidate);
       if (result.done){
         job.worker?.terminate();clearTimeout(job.timer);clearTimeout(job.startupTimer);
@@ -1072,8 +1107,12 @@
       } catch(error){failSmartSearch(job,String(error.message||error));}
     }
     function smartOptimize(side){
-      if (!state[side].smartOn || !resolveHero('attacker')) return;
+      if (!state[side].smartOn) return;
       stopSmartSearch();
+      if (!resolveHero(side) || (state[side].objective==='duel' && !resolveHero(otherSide(side)))) {
+        smartStatus[side]={phase:'error',message:'請選擇此側英雄；對攻獲勝需要雙方皆為英雄。'};
+        syncSmartUi(side);saveSetup();return;
+      }
       const request=smartRequest(side),contextKey=smartContextKey(request),key=smartFingerprint(request);
       request.seeds=(smartCache.get(contextKey)||[]).filter(candidate => candidate.cost<=request.budget).map(candidate => candidate.slots);
       pushLoadout(side);
@@ -1118,19 +1157,16 @@
         card.className = 'wc3-slot slot-card' + (hidden ? ' is-hidden' : '') + (locked ? ' is-locked' : '');
         card.dataset.slot = i;
         const val = valueBySlot && valueBySlot[i];
-        const asAtk = side === (state.focusSide || 'attacker');
-        const fmtSigned = (v) => (v>=0?'+':'') + v.toFixed(1);
+        const objective=state[side].objective;
+        const metric=ITEM_METRICS[objective];
         let valueHtml = '';
-        if (val && isFinite(val.dps)) {
-          const tone = (val.dps>=0) ? (asAtk?'text-amber-300':'text-sky-300') : 'text-red-300';
-          const dpsTitle = asAtk ? 'DPS貢獻 = 顯示DPS − 隱藏DPS' : '減少來攻DPS = 隱藏DPS − 顯示DPS';
-          const cpTitle = asAtk
-            ? '輸出性價比 = DPS貢獻 ÷ (金價/1000)，即每千金增加多少輸出DPS'
-            : '減傷性價比 = 減少來攻DPS ÷ (金價/1000)，即每千金減少多少來攻DPS';
-          valueHtml = `<span class="slot-value font-mono-num ${tone}" title="${dpsTitle}"><span>${asAtk?'DPS貢獻':'減少來攻DPS'}</span><b>${fmtSigned(val.dps)}</b></span>`
-            + ((val.cp!=null && isFinite(val.cp))
-              ? `<span class="slot-value font-mono-num ${tone}" title="${cpTitle}"><span>${asAtk?'輸出性價比':'減傷性價比'}</span><b>${val.cp.toFixed(1)}</b></span>`
-              : '');
+        if (val) {
+          const tone = val.dps<0 ? 'text-red-300' : objective==='reduction' ? 'text-sky-300' : 'text-amber-300';
+          const label=objective==='reduction' ? '減少來攻DPS' : metric.label+'貢獻';
+          const title=objective==='reduction' ? '空欄來攻DPS − 裝備後來攻DPS' : objective==='duel' ? '裝備後取勝效率 − 空欄取勝效率（分）' : '裝備後自身DPS − 空欄自身DPS';
+          valueHtml=(objective==='duel' ? `<span class="block text-[11px] ${tone}">${val.reversal?'反勝 · ':''}${escHtml(formatDuel(val.duel))}</span>` : '')
+            + `<span class="slot-value font-mono-num ${tone}" title="${title}"><span>${label}</span><b>${formatItemContribution(val.dps,metric)}</b></span>`
+            + `<span class="slot-value font-mono-num ${tone}" title="貢獻 ÷（金價/1000）；金額效率不等於最快取勝"><span>性價比</span><b>${Number.isFinite(val.cp)?val.cp.toFixed(1):'—'}</b></span>`;
         }
         const itemLabel = escHtml('第 '+(i+1)+' 格'+(it?' '+it.name:''));
         card.innerHTML = `<button type="button" class="slot-main${hidden?' slot-muted':''}" aria-label="${itemLabel}，${it?'更換':'選擇'}裝備">
@@ -1560,7 +1596,7 @@
       const viewingDef = state.focusSide==='defender' && dh;
       const atkName = viewingDef ? dh.name : ah.name;
       const defName = viewingDef ? ah.name : (dh ? dh.name : '木樁');
-      if ($('focus-caption')) $('focus-caption').textContent = atkName + ' 攻擊 ' + defName + '（點頭像切換攻擊方向）';
+      if ($('focus-caption')) $('focus-caption').textContent = '檢視英雄：'+atkName+' → '+defName+' 的詳細輸出（只切換檢視，不改出裝目標）';
       if (fa) fa.setAttribute('aria-pressed', !viewingDef);
       if (fd) { fd.disabled = dummyOn; fd.setAttribute('aria-pressed', !!viewingDef); }
       if ($('summary-direction')) $('summary-direction').textContent = atkName + ' → ' + defName;
@@ -1568,9 +1604,12 @@
       ['attacker','defender'].forEach(side => {
         const help = $(side==='attacker'?'atk-cp-help':'def-cp-help');
         if (!help) return;
-        help.textContent = side===state.focusSide
-          ? 'DPS貢獻 = 顯示DPS − 隱藏DPS；輸出性價比 = DPS貢獻 ÷ (金價/1000)，即每千金增加的輸出'
-          : '減少來攻DPS = 隱藏DPS − 顯示DPS；減傷性價比 = 減少來攻DPS ÷ (金價/1000)，即每千金減少的來攻傷害';
+        const objective=state[side].objective;
+        help.textContent = objective==='duel'
+          ? '取勝效率：勝利100÷（1＋擊殺秒數），落敗−100×對方剩血÷固定對方滿血，同歸0、僵局−100；能贏時越快越好，落敗時對方剩血越少越好。貢獻 = 裝備後分數 − 空欄分數，不是HP差、DPS或勝率；性價比 = 貢獻 ÷（金價/1000），是金額效率，不等於最快取勝。'
+          : objective==='dps'
+            ? 'DPS貢獻 = 裝備後自身DPS − 空欄自身DPS；輸出性價比 = 貢獻 ÷（金價/1000），不扣回血或吸血'
+            : '減少來攻DPS = 空欄來攻DPS − 裝備後來攻DPS；減傷性價比 = 貢獻 ÷（金價/1000），不扣回血或吸血';
       });
 
       let C_ah=ah, C_items=aItems, C_bon=aBon, C_ast=ast, C_dst=dst, C_dItems=dItems, C_dBon=dBon, C_timing=state.attacker.timing, C_side='attacker';
@@ -1621,10 +1660,11 @@
         const n = fxAt(a.fx.cloneN || [1], a.lvl) || 1;
         cloneMul += n * fxAt(a.fx.cloneAtk, a.lvl);
       });
-      const dpsP = physAfter * C_ast.aps * cloneMul;
-      const dpsM = magicAfter * C_ast.aps + dots.magicPerSec;
-      const dpsPoison = poisonPack.dps + dots.truePerSec + dots.trueHitDps;
-      const dps = dpsP + dpsM + dpsPoison;
+      const directional=evaluateCombatResult(createCombatSnapshot(C_side,otherSide(C_side)),C_items,C_dItems);
+      const dpsP = directional.physical;
+      const dpsM = directional.magic;
+      const dpsPoison = directional.trueDamage;
+      const dps = directional.dps;
       const atkCp = slotCpList('attacker', dItems);
       const defCp = slotCpList('defender', aItems);
       renderSlots('attacker', atkCp);
@@ -1633,7 +1673,18 @@
       if ($('def-gold-total')) $('def-gold-total').textContent = '總金 ' + slotGoldTotal('defender');
       if (typeof syncSmartUi==='function') { syncSmartUi('attacker'); syncSmartUi('defender'); }
       if (typeof syncUndoBtns==='function') syncUndoBtns();
-      const hps = physAfter * ls * C_ast.aps;
+      const hps = directional.hps;
+      const duelResult=evaluateLoadoutObjective(createObjectiveSnapshot('attacker'),aItems,dItems,'duel');
+      const rightDuelResult=dh ? evaluateLoadoutObjective(createObjectiveSnapshot('defender'),dItems,aItems,'duel') : null;
+      const leftDps=duelResult.outgoing?.dps ?? computeTotalDps(aItems,dItems,'attacker','defender');
+      const rightDps=dh ? (duelResult.incoming?.dps ?? computeTotalDps(dItems,aItems,'defender','attacker')) : null;
+      const duel=duelResult.duel;
+      const duelText=!duel ? '—（對攻需要雙方皆為英雄）' : duel.outcome==='win' ? '左方勝利' : duel.outcome==='loss' ? '右方勝利' : duel.outcome==='draw' ? '同歸於盡' : '雙方打不死';
+      const duelValues={left:leftDps.toFixed(1),right:Number.isFinite(rightDps)?rightDps.toFixed(1):'—',outcome:duelText,time:duel?.time==null?'—':duel.time.toFixed(2)+' 秒',hp:duel?duel.hp.toFixed(1)+'／'+duel.opponentHp.toFixed(1)+' HP':'—','score-left':formatDuelScore(duelResult.score),'score-right':formatDuelScore(rightDuelResult?.score)};
+      Object.entries(duelValues).forEach(([key,value]) => {
+        for (const prefix of ['summary-duel-','res-duel-']) if ($(prefix+key)) $(prefix+key).textContent=value;
+      });
+      if ($('res-duel-rates')) $('res-duel-rates').textContent=duel ? '左方／右方淨失血：'+duel.loss.toFixed(1)+'／'+duel.opponentLoss.toFixed(1)+' HP/秒；回血與有效吸血已計入，恢復不超過滿血。' : '木樁只保留單向輸出計算，不計對攻結果。';
       const ttk = C_dst.hp>0 ? C_dst.hp/Math.max(dps, 0.01) : 0;
 
       $(C_side==='attacker'?'atk-orb-status':'def-orb-status').innerHTML = orb ? ('法球：'+escHtml(orb.name)+' '+probabilityHtml(probabilityText(orb.rawChance))+' 有效 '+probabilityLink(orbActual)+'×'+orbDmg) : (lsCoverOrb?'法球被吸血蓋過':'法球狀態：無');

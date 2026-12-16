@@ -12,25 +12,31 @@ const EquipmentOptimizer = (() => {
     const rightKey = right.map(id => id || '').join('|');
     return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
   };
-  const better = (candidate, current) => !current || candidate.score > current.score ||
-    (candidate.score === current.score && (candidate.cost < current.cost ||
-      (candidate.cost === current.cost && compareIds(candidate.slots, current.slots) < 0)));
+  const compareQuality = (left, right) => left.score-right.score ||
+    (left.duel?.outcome==='win' && right.duel?.outcome==='win'
+      ? right.duel.time-left.duel.time || left.duel.hp-right.duel.hp : 0);
+  const compareCandidates = (left, right) => compareQuality(right,left) ||
+    left.cost-right.cost || compareIds(left.slots,right.slots);
+  const better = (candidate, current) => !current || compareCandidates(candidate,current)<0;
   const plain = item => !item || !['critChance','bashChance','poisonTruePerSec','isOrb','orbDmg','orbMagic','orbAoe','commandAura','spellRed','blockAmt'].some(key => item[key]);
   const blankItem = () => ({dmg:0,str:0,agi:0,intel:0,all:0,ias:0,armor:0,hp:0,magicRes:0});
   const sumMetrics = {
     dmg:item => item.dmg||0, str:item => (item.str||0)+(item.all||0),
     agi:item => (item.agi||0)+(item.all||0), intel:item => (item.intel||0)+(item.all||0),
     ias:item => item.ias||0, armor:item => item.armor||0, magicRes:item => item.magicRes||0,
+    hp:item => item.hp||0, hpRegen:item => item.hpRegen||0,
     bash:item => prdRate(item.bashChance||0)*(item.bashDmg||0),
     cleave:item => prdRate(item.cleaveChance==null?1:item.cleaveChance)*(item.cleaveDmg||0)
   };
   const orbValue = item => prdRate(item.orbChance==null ? 1 : item.orbChance) * itemOrbDamage(item);
 
   function create(request){
-    const context = request.context;
-    const side = request.side;
+    const objective = request.objective || (request.side==='attacker' ? 'dps' : 'reduction');
+    const contexts = request.context;
+    const optimizeAttack = objective!=='reduction';
+    const context = optimizeAttack ? contexts.outgoing : contexts.incoming;
     const catalog = request.catalog.filter(item => item && Number.isFinite(item.price) && item.price>0);
-    const byId = Object.fromEntries(catalog.map(item => [item.id,item]));
+    const byId = Object.fromEntries(request.catalog.filter(Boolean).map(item => [item.id,item]));
     const locked = request.locked.slice();
     const hidden = request.hidden.map((value,index) => locked[index] && !!value);
     const initial = request.slots.map((id,index) => locked[index] ? id : null);
@@ -38,18 +44,19 @@ const EquipmentOptimizer = (() => {
     const budget = Math.max(0, request.budget);
     const top = Math.max(1, Math.min(catalog.length, Math.round(request.top)||70));
     const itemsOf = slots => slots.map((id,index) => hidden[index] ? null : (byId[id]||null));
-    const score = slots => side==='attacker'
-      ? evaluateCombatDps(context, itemsOf(slots), request.opponentItems)
-      : -evaluateCombatDps(context, request.opponentItems, itemsOf(slots));
+    const evaluate = slots => evaluateLoadoutObjective(contexts, itemsOf(slots), request.opponentItems, objective);
+    const score = slots => evaluate(slots).score;
     const costOf = slots => open.reduce((total,index) => total+(byId[slots[index]]?.price||0),0);
     let best = null, evaluations = 0, visited = 0, phase = 'quick', done = false;
     const summaryCache = new Map();
     const comparable = catalog.filter(item => item.price<=budget);
     const primaryKey = context.attacker?.primaryAttr==='int' ? 'intel' : context.attacker?.primaryAttr;
     const overriddenOrbs = new Set((context.attackerBonuses?.list||[]).flatMap(effect=>effect.fx.orbOverrides||[]));
-    const effectSignature = item => side==='attacker'
-      ? [(item[primaryKey]||0)+(item.all||0),(item.agi||0)+(item.all||0),overriddenOrbs.has(item.id)?item.id:'',...['dmg','ias','commandAura','lifesteal','critChance','critMult','bashChance','bashDmg','poisonTruePerSec','isOrb','orbDmg','orbMagic','orbAoe','orbChance','cleaveDmg','cleaveChance'].map(key => item[key]||0)]
-      : [context.defender ? (item.agi||0)+(item.all||0) : 0,...(context.defender ? ['armor','evasion','magicRes','spellRed'] : []).map(key => item[key]||0),item.blockAmt||0,item.blockChance||0];
+    const effectSignature = item => objective==='duel'
+      ? [item.isOrb ? item.id : '',overriddenOrbs.has(item.id)?item.id:'',...['dmg','str','agi','intel','all','ias','armor','hp','hpRegen','evasion','magicRes','spellRed','blockAmt','blockChance','commandAura','lifesteal','critChance','critMult','bashChance','bashDmg','poisonTruePerSec','isOrb','orbDmg','orbMagic','orbAoe','orbChance','cleaveDmg','cleaveChance'].map(key => (key==='orbChance' || key==='cleaveChance') && item[key]==null ? 1 : item[key]||0)]
+      : optimizeAttack
+        ? [(item[primaryKey]||0)+(item.all||0),(item.agi||0)+(item.all||0),item.isOrb ? item.id : '',overriddenOrbs.has(item.id)?item.id:'',...['dmg','ias','commandAura','lifesteal','critChance','critMult','bashChance','bashDmg','poisonTruePerSec','isOrb','orbDmg','orbMagic','orbAoe','orbChance','cleaveDmg','cleaveChance'].map(key => (key==='orbChance' || key==='cleaveChance') && item[key]==null ? 1 : item[key]||0)]
+        : [context.defender ? (item.agi||0)+(item.all||0) : 0,...(context.defender ? ['armor','evasion','magicRes','spellRed'] : []).map(key => item[key]||0),item.blockAmt||0,item.blockChance||0];
     const emptySignature=JSON.stringify(effectSignature({}));
     const aliases = new Map();
     comparable.forEach(item => {
@@ -59,17 +66,17 @@ const EquipmentOptimizer = (() => {
       if (!previous || item.price<previous.price || (item.price===previous.price && item.id<previous.id)) aliases.set(signature,item);
     });
     const choices = Array.from(aliases.values()).sort((left,right) => left.price-right.price || (left.id<right.id ? -1 : 1));
-    const safeCatalog = catalog.concat(request.opponentItems.filter(Boolean)).every(item => Object.values(sumMetrics).every(metric => Number.isFinite(metric(item)) && metric(item)>=0) &&
+    const safeCatalog = catalog.concat(itemsOf(initial).filter(Boolean),request.opponentItems.filter(Boolean)).every(item => Object.values(sumMetrics).every(metric => Number.isFinite(metric(item)) && metric(item)>=0) &&
       ['critChance','bashChance','blockChance'].every(key => (item[key]||0)>=0 && (item[key]||0)<=1) &&
-      ['critMult','bashDmg','poisonTruePerSec','blockAmt','commandAura','spellRed'].every(key => Number.isFinite(item[key]||0) && (item[key]||0)>=0) &&
+      ['critMult','bashDmg','poisonTruePerSec','blockAmt','commandAura','spellRed','lifesteal','evasion'].every(key => Number.isFinite(item[key]||0) && (item[key]||0)>=0) && (item.spellRed||0)<=1 && (item.lifesteal||0)<=1 &&
       (!item.critChance || item.critMult>=1) && orbValue(item)>=0 && Number.isFinite(orbValue(item)));
     function consider(slots){
       const cost = costOf(slots);
       if (cost>budget || slots.some((id,index) => locked[index] ? id!==initial[index] : id && !byId[id])) return null;
-      const value = score(slots);
+      const result = evaluate(slots);
       evaluations++;
-      if (!Number.isFinite(value)) throw new Error('裝備組合的 DPS 不是有效數值');
-      const candidate = {slots:slots.slice(),cost,score:value};
+      if (!Number.isFinite(result.score)) throw new Error('裝備組合的評分不是有效數值');
+      const candidate = {slots:slots.slice(),cost,score:result.score,duel:result.duel};
       if (better(candidate,best)) best=candidate;
       return candidate;
     }
@@ -83,7 +90,7 @@ const EquipmentOptimizer = (() => {
         available.forEach(item => { const value=metric(item); maximum=Math.max(maximum,value); ratio=Math.max(ratio,value/item.price); });
         result[name] = Math.min(remaining*maximum, gold*ratio);
       });
-      for (const key of ['critChance','critMult','blockChance','blockAmt','commandAura','spellRed','poisonTruePerSec']) {
+      for (const key of ['critChance','critMult','blockChance','blockAmt','commandAura','spellRed','poisonTruePerSec','lifesteal']) {
         result[key]=Math.max(0,...available.map(item => key==='critChance' || key==='blockChance' ? prdRate(item[key]||0) : item[key]||0));
       }
       result.orb=Math.max(0,...available.map(orbValue));
@@ -93,9 +100,10 @@ const EquipmentOptimizer = (() => {
     }
     function statRanges(hero,level,items,bonuses,opponent,extension){
       const current=heroStats(hero,level,items,0,bonuses,opponent,context.agilityRatio);
-      if (!extension.count) return {avg:point(current.avg),aps:point(current.aps),armor:point(current.armor),eva:point(current.eva),magic:point(1-current.mres)};
+      if (!extension.count) return {avg:point(current.avg),aps:point(current.aps),armor:point(current.armor),eva:point(current.eva),magic:point(1-current.mres),hp:point(current.hp),regen:point(current.hpRegen),ls:point(current.ls)};
       const extra=blankItem();
-      ['dmg','str','agi','intel','ias','armor','magicRes'].forEach(key => { extra[key]=extension[key]+margin(extension[key]); });
+      ['dmg','str','agi','intel','ias','armor','magicRes','hp','hpRegen'].forEach(key => { extra[key]=extension[key]+margin(extension[key]); });
+      extra.lifesteal=extension.lifesteal;
       const upper=heroStats(hero,level,items.concat(extra),0,bonuses,opponent,context.agilityRatio);
       const auraMax=Math.max(extension.commandAura,...items.filter(Boolean).map(item => item.commandAura||0),0);
       const auraRange=scale([0,auraMax],current.white);
@@ -106,19 +114,17 @@ const EquipmentOptimizer = (() => {
         aps:[Math.min(current.aps,upper.aps),Math.max(current.aps,upper.aps)],
         armor:[Math.min(current.armor,upper.armor),Math.max(current.armor,upper.armor)],
         eva:[current.eva,Math.max(current.eva,...choices.filter(item => item.price<=budget).map(item => prdRate(item.evasion||0)))],
-        magic:multiply([1-rawMagic-extension.magicRes-margin(extension.magicRes),1-rawMagic],[1-spellMax,1])
+        magic:multiply([1-rawMagic-extension.magicRes-margin(extension.magicRes),1-rawMagic],[1-spellMax,1]),
+        hp:[current.hp,upper.hp], regen:[current.hpRegen,upper.hpRegen], ls:[current.ls,Math.max(current.ls,extension.lifesteal)]
       };
     }
-    function damageBound(slots,depth,gold){
-      if (!safeCatalog || !context.attacker || context.agilityRatio<0) return Infinity;
-      const future=summary(open.length-depth,gold);
-      if (!future.count) return score(slots);
-      const mine=itemsOf(slots);
-      const attackItems=side==='attacker' ? mine : request.opponentItems;
-      const defenseItems=side==='defender' ? mine : request.opponentItems;
+    function damageRanges(context, mine, future, optimizeAttack){
+      if (!safeCatalog || !context.attacker || context.agilityRatio<0) return null;
+      const attackItems=optimizeAttack ? mine : request.opponentItems;
+      const defenseItems=optimizeAttack ? request.opponentItems : mine;
       const noFuture={count:0};
-      const attackFuture=side==='attacker' ? future : noFuture;
-      const defenseFuture=side==='defender' ? future : noFuture;
+      const attackFuture=optimizeAttack ? future : noFuture;
+      const defenseFuture=optimizeAttack ? noFuture : future;
       const attackBon=context.attackerBonuses, defenseBon=context.defenderBonuses;
       const attack=statRanges(context.attacker,context.attackerLevel,attackItems,attackBon,defenseBon,attackFuture);
       const defense=context.defender ? statRanges(context.defender,context.defenderLevel,defenseItems,defenseBon,attackBon,defenseFuture) : {
@@ -129,7 +135,7 @@ const EquipmentOptimizer = (() => {
       const crit=expectedCritMult(crits);
       if (crits.some(effect => effect.chance<0 || effect.chance>1 || effect.mult<1) ||
         stream.some(effect => effect.kind==='bash' && (effect.chance<0 || effect.chance>1 || effect.dmg<0)) ||
-        (attackBon.attackBasePct||0)<-1 || attack.avg[0]<0 || attack.aps[0]<0) return Infinity;
+        (attackBon.attackBasePct||0)<-1 || attack.avg[0]<0 || attack.aps[0]<0) return null;
       let critRange=point(crit.mult),critBonusRange=point(crit.bonusDmg),bashRange=point(expectedBash(stream).e);
       const poisonPack=pickChronicPoison(stream,attackBon.list);
       let poisonRange=point(poisonPack.dps);
@@ -155,9 +161,9 @@ const EquipmentOptimizer = (() => {
       },0);
       const base=add(multiply(attack.avg,critRange),critBonusRange,bashRange,point(trueHit+onHit));
       const packets=collectPhysicalHits(1,attackBon.list);
-      if (base[0]<0 || packets.list.some(effect => effect.chance<0 || effect.chance>1 || effect.pct<0)) return Infinity;
+      if (base[0]<0 || packets.list.some(effect => effect.chance<0 || effect.chance>1 || effect.pct<0)) return null;
       const blocks=(defenseBon?.blockSources||[]).concat(defenseItems.filter(item => item?.blockAmt && item.blockChance).map(item => ({amount:item.blockAmt,chance:prdRate(item.blockChance)})));
-      if (blocks.some(effect => effect.amount<0 || effect.chance<0 || effect.chance>1)) return Infinity;
+      if (blocks.some(effect => effect.amount<0 || effect.chance<0 || effect.chance>1)) return null;
       const blockRange=damage => {
         if (!defenseFuture.count) return [blockPhysicalHit(damage[0],defenseItems,defenseBon,[],context.defenderTiming).dmg,blockPhysicalHit(damage[1],defenseItems,defenseBon,[],context.defenderTiming).dmg];
         const none=blocks.reduce((product,effect) => product*(1-effect.chance),1)*Math.pow(1-defenseFuture.blockChance,defenseFuture.count);
@@ -172,22 +178,53 @@ const EquipmentOptimizer = (() => {
       const hit=attackBon.neverMiss ? [1,1] : defense.eva.map(value => 1-Math.max(0,Math.min(0.95,value))).reverse();
       let clones=1;
       (attackBon.list||[]).forEach(effect => { if (effect.fx.cloneAtk) clones+=(fxAt(effect.fx.cloneN||[1],effect.lvl)||1)*fxAt(effect.fx.cloneAtk,effect.lvl); });
-      physical=scale(multiply(multiply(multiply(physical,mitigation),hit),attack.aps),clones);
+      if (clones<0) return null;
+      const ownerPhysical=multiply(multiply(multiply(physical,mitigation),hit),attack.aps);
+      const hps=multiply(ownerPhysical,attack.ls);
+      physical=scale(ownerPhysical,clones);
       const cleave=expectedCleave(collectCleaves(attackItems,attackBon.list)).e;
       const magicHit=add(orbRange,[cleave,cleave+(attackFuture.cleave||0)]);
       const dots=collectIndependentDots(attackBon.list,0,1,1);
       const magic=multiply(add(multiply(multiply(magicHit,hit),attack.aps),point(dots.magicPerSec)),defense.magic);
       const damage=add(physical,magic,poisonRange,point(dots.truePerSec),scale(multiply(attack.aps,hit),dots.trueHit));
-      if (!damage.every(Number.isFinite)) return Infinity;
-      const upper=side==='attacker' ? damage[1] : -damage[0];
-      return upper+margin(upper);
+      if (!damage.every(Number.isFinite)) return null;
+      return {damage, hps, attack, defense};
+    }
+    function damageBound(slots,depth,gold){
+      const future=summary(open.length-depth,gold);
+      if (!future.count) return score(slots);
+      const mine=itemsOf(slots);
+      if (objective!=='duel') {
+        const range=damageRanges(context,mine,future,optimizeAttack);
+        if (!range) return Infinity;
+        const upper=optimizeAttack ? range.damage[1] : -range.damage[0];
+        return upper+margin(upper);
+      }
+      const outgoing=damageRanges(contexts.outgoing,mine,future,true);
+      const incoming=damageRanges(contexts.incoming,mine,future,false);
+      if (!outgoing || !incoming) return Infinity;
+      const hp=outgoing.attack.hp[1]+margin(outgoing.attack.hp[1]);
+      const opponentHp=incoming.attack.hp[0];
+      const referenceHp=contexts.duelReferenceHp??opponentHp;
+      const lossMargin=margin(Math.max(Math.abs(incoming.damage[0]),Math.abs(outgoing.attack.regen[1]),Math.abs(outgoing.hps[1])));
+      const opponentLossMargin=margin(Math.max(Math.abs(outgoing.damage[1]),Math.abs(incoming.attack.regen[0]),Math.abs(incoming.hps[0])));
+      const loss=Math.max(0,incoming.damage[0]-outgoing.attack.regen[1]-outgoing.hps[1]-lossMargin);
+      const opponentLoss=Math.max(0,outgoing.damage[1]-incoming.attack.regen[0]-incoming.hps[0]+opponentLossMargin);
+      if (![hp,opponentHp,referenceHp,loss,opponentLoss].every(Number.isFinite) || hp<=0 || opponentHp<=0 || referenceHp<=0) return Infinity;
+      const death=loss>0 ? hp/loss : Infinity;
+      const opponentDeath=opponentLoss>0 ? opponentHp/opponentLoss : Infinity;
+      if (Number.isFinite(death) && Number.isFinite(opponentDeath) && Math.abs(death-opponentDeath)<=1e-7*Math.max(1,death,opponentDeath)) return 100;
+      const optimistic=duelFromRates(hp,opponentHp,loss,opponentLoss,referenceHp);
+      if (!optimistic) return Infinity;
+      if (optimistic.outcome==='draw') return 100;
+      return optimistic.score+margin(Math.max(100,Math.abs(optimistic.score)));
     }
     function* run(){
       consider(initial);
       for (const seed of [request.slots,...(request.seeds||[])]) { consider(seed); yield; }
       let greedy=initial.slice(),remaining=budget;
       for (const slot of open){
-        const base=score(greedy),ranked=[];
+        const baseCandidate=consider(greedy),base=baseCandidate.score,ranked=[];
         for (const item of choices){
           if (item.price>remaining) continue;
           greedy[slot]=item.id;
@@ -196,11 +233,11 @@ const EquipmentOptimizer = (() => {
           yield;
         }
         greedy[slot]=null;
-        ranked.sort((left,right) => right.cp-left.cp || (left.id<right.id ? -1 : 1));
-        const pick=ranked.slice(0,top).sort((left,right) => right.score-left.score || left.price-right.price)[0];
-        if (pick && pick.score>base){greedy[slot]=pick.id;remaining-=pick.price;}
+        ranked.sort((left,right) => right.cp-left.cp || compareCandidates(left,right));
+        const pick=ranked.slice(0,top).sort(compareCandidates)[0];
+        if (pick && compareQuality(pick,baseCandidate)>0){greedy[slot]=pick.id;remaining-=pick.price;}
       }
-      let beam=[{slots:initial.slice(),cost:0,score:score(initial)}];
+      let beam=[consider(initial)];
       for (const slot of open){
         const expanded=[];
         for (const parent of beam){
@@ -212,10 +249,10 @@ const EquipmentOptimizer = (() => {
             ranked.push({...candidate,cp:(candidate.score-parent.score)/item.price});
             yield;
           }
-          ranked.sort((left,right) => right.cp-left.cp || compareIds(left.slots,right.slots));
+          ranked.sort((left,right) => right.cp-left.cp || compareCandidates(left,right));
           expanded.push(parent,...ranked.slice(0,top));
         }
-        expanded.sort((left,right) => right.score-left.score || left.cost-right.cost || compareIds(left.slots,right.slots));
+        expanded.sort(compareCandidates);
         beam=expanded.slice(0,64);
         yield;
       }
@@ -224,7 +261,7 @@ const EquipmentOptimizer = (() => {
         const leftSlots=initial.slice(),rightSlots=initial.slice();
         if (!open.length) return 0;
         leftSlots[open[0]]=left.id;rightSlots[open[0]]=right.id;
-        return score(rightSlots)-score(leftSlots) || left.price-right.price || (left.id<right.id ? -1 : 1);
+        return compareCandidates({...evaluate(leftSlots),slots:leftSlots,cost:left.price},{...evaluate(rightSlots),slots:rightSlots,cost:right.price});
       });
       const stack=[{slots:initial.slice(),depth:0,cost:0,lastPlain:''}];
       while(stack.length){
@@ -260,5 +297,5 @@ const EquipmentOptimizer = (() => {
       open:open.slice()
     };
   }
-  return {create,better};
+  return {create,better,compareQuality};
 })();
