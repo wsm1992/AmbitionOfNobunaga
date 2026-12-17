@@ -96,7 +96,7 @@
 
     function dpsFx(fx){
       if (!fx) return false;
-      return !!(fx.critChance || fx.bashChance || fx.ias || fx.asMult || fx.iasCap || fx.batMul || fx.bonusDmg || fx.agi || fx.str || fx.intel || fx.armor || fx.hp || fx.trueDmg || fx.onHitDmg || fx.evasion || fx.dmgPctHero || fx.cloneAtk || fx.atkPct || fx.attackBasePct || fx.physicalHitPct || fx.targetIasReduction || fx.targetArmorReduction || fx.lifesteal || fx.blockAmt || fx.magicRes || fx.cleaveDmg || fx.cleaveChance || fx.orbDmg || fx.orbChance || fx.poisonTruePerSec || fx.indepTruePerSec || fx.indepMagicPerSec || fx.trueHitDmg);
+      return !!(fx.critChance || fx.bashChance || fx.ias || fx.asMult || fx.iasCap || fx.batMul || fx.bonusDmg || fx.agi || fx.str || fx.intel || fx.armor || fx.hp || fx.trueDmg || fx.onHitDmg || fx.evasion || fx.dmgPctHero || fx.cloneAtk || fx.atkPct || fx.attackBasePct || fx.physicalHitPct || fx.targetIasReduction || fx.targetArmorReduction || fx.lifesteal || fx.blockAmt || fx.magicRes || fx.cleaveDmg || fx.cleaveChance || fx.orbDmg || fx.orbChance || fx.poisonTruePerSec || fx.indepTruePerSec || fx.indepMagicPerSec || fx.trueHitDmg || fx.becomesRanged);
     }
 
     function shouldApplySkill(side, sk){
@@ -403,10 +403,14 @@
       return sources[index];
     }
 
-    function collectCleaves(aItems, applied){
+    function canApplyItemCleave(item, hero, applied){
+      return item.id!=='shenxi' || (!!hero?.typeLine?.includes('近戰') && !(applied||[]).some(effect => effect.fx.becomesRanged));
+    }
+
+    function collectCleaves(aItems, applied, hero){
       const list = [];
       aItems.filter(Boolean).forEach(it => {
-        if (it.cleaveDmg || it.cleaveChance) {
+        if (canApplyItemCleave(it, hero, applied) && (it.cleaveDmg || it.cleaveChance)) {
           list.push({name: it.name, ...procProbability(it.cleaveChance==null?1:it.cleaveChance), dmg: it.cleaveDmg||0});
         }
       });
@@ -509,7 +513,7 @@
       const orbDmg = orb ? orb.dmg : 0;
       const orbActual = orbChance * (1-(cex.chance||0));
       const magicPerHit = orbDmg * orbActual;
-      const cleavePack = expectedCleave(collectCleaves(aItems, aBon.list));
+      const cleavePack = expectedCleave(collectCleaves(aItems, aBon.list, ah));
       const physicalHitPack = collectPhysicalHits(ast.avg, aBon.list);
       const baseHit = ast.avg * cex.mult + cex.bonusDmg + bashE + trueE + onHitE;
       const blockedHit = blockPhysicalHit(baseHit, dItems, dBon, physicalHitPack.list, context.defenderTiming);
@@ -559,6 +563,83 @@
         incoming.dps-outgoing.attacker.hpRegen-outgoing.hps,
         outgoing.dps-incoming.attacker.hpRegen-incoming.hps, context.duelReferenceHp??incoming.attacker.hp);
       return {score:duel?.score??null, duel, outgoing, incoming};
+    }
+
+    function unskilledHeroBonuses(){
+      return {str:0,agi:0,intel:0,armor:0,hp:0,ias:0,bonusDmg:0,asMult:1,batMul:1,eva:0,atkPct:0,attackBasePct:0,neverMiss:false,ls:0,magicRes:0,yellow:0,yellowAdd:0,blockSources:[],notes:[],list:[]};
+    }
+    function evaluateUnskilledDuel(hero, opponent, level, agilityRatio){
+      const bonuses = unskilledHeroBonuses();
+      const outgoing = {
+        attacker:hero, defender:opponent, attackerLevel:level, defenderLevel:level,
+        attackerBonuses:bonuses, defenderBonuses:bonuses,
+        attackerTiming:'early', defenderTiming:'early', orbSelection:0, agilityRatio
+      };
+      const incoming = {...outgoing, attacker:opponent, defender:hero};
+      const result = evaluateLoadoutObjective({outgoing, incoming}, [], [], 'duel');
+      if (!result.duel) throw new Error('無法計算 '+hero.name+' 與 '+opponent.name+' 的對戰');
+      const duel = result.duel;
+      const match = {
+        opponentId:opponent.id, outcome:duel.outcome, time:duel.time,
+        hp:duel.hp, opponentHp:duel.opponentHp,
+        dps:result.outgoing.dps, opponentDps:result.incoming.dps,
+        loss:duel.loss, opponentLoss:duel.opponentLoss
+      };
+      const reverse = {
+        opponentId:hero.id,
+        outcome:duel.outcome==='win' ? 'loss' : duel.outcome==='loss' ? 'win' : duel.outcome,
+        time:duel.time, hp:match.opponentHp, opponentHp:match.hp,
+        dps:match.opponentDps, opponentDps:match.dps,
+        loss:match.opponentLoss, opponentLoss:match.loss
+      };
+      return {match, reverse};
+    }
+    function compareHeroRankingRecords(left, right){
+      return right.wins-left.wins || right.draws-left.draws || left.losses-right.losses;
+    }
+    function sortHeroRankingRows(rows){
+      const sorted = rows.slice().sort((left, right) => compareHeroRankingRecords(left, right) || (left.hero.id<right.hero.id ? -1 : left.hero.id>right.hero.id ? 1 : 0));
+      sorted.forEach((row, index) => {
+        row.rank = index && !compareHeroRankingRecords(row, sorted[index-1]) ? sorted[index-1].rank : index+1;
+      });
+      return sorted;
+    }
+    function createHeroRankingCalculator(level, agilityRatio){
+      if (![1,35].includes(level) || ![1,2].includes(agilityRatio)) throw new Error('不支援的英雄排行條件');
+      const rows = Object.values(HEROES).map(hero => ({
+        hero, stats:heroStats(hero, level, [], 0, unskilledHeroBonuses(), null, agilityRatio),
+        wins:0, draws:0, losses:0, matches:[]
+      }));
+      const total = rows.length*(rows.length-1)/2;
+      let heroIndex = 0, opponentIndex = 1, completed = 0, ranked = null;
+      const record = (row, match) => {
+        row.matches.push(match);
+        if (match.outcome==='win') row.wins++;
+        else if (match.outcome==='loss') row.losses++;
+        else row.draws++;
+      };
+      return {
+        total,
+        step(milliseconds=8){
+          const started = performance.now();
+          do {
+            if (completed>=total) break;
+            const hero = rows[heroIndex], opponent = rows[opponentIndex];
+            const result = evaluateUnskilledDuel(hero.hero, opponent.hero, level, agilityRatio);
+            record(hero, result.match);
+            record(opponent, result.reverse);
+            completed++;
+            opponentIndex++;
+            if (opponentIndex>=rows.length) {
+              heroIndex++;
+              opponentIndex = heroIndex+1;
+            }
+          } while (performance.now()-started<Math.max(0,milliseconds));
+          const done = completed===total;
+          if (done && !ranked) ranked = sortHeroRankingRows(rows);
+          return {done, completed, total, level, agilityRatio, rows:ranked};
+        }
+      };
     }
 
     function itemsForced(side, index, hiddenFlag){

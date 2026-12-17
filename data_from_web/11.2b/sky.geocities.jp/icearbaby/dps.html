@@ -208,6 +208,18 @@
       pointer-events: auto; cursor: pointer; width: 16px; height: 16px; border-radius: 9999px;
       background: #f3d98b; border: 2px solid #0d0f12;
     }
+    .hero-ranking-shell { width: 100%; max-width: 980px; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; min-height: 0; }
+    .hero-ranking-scroll { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+    .hero-ranking-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 540px; font-size: 12px; }
+    .hero-ranking-table.hero-ranking-matchups { min-width: 760px; }
+    .hero-ranking-table thead th { position: sticky; top: 0; z-index: 1; background: #1d222e; text-align: left; color: #f3d98b; }
+    .hero-ranking-table tbody th { text-align: left; font-weight: 400; }
+    .hero-ranking-table th, .hero-ranking-table td { padding: 10px 12px; border-bottom: 1px solid #29303d; }
+    .hero-ranking-table tbody tr:hover { background: #1e232d; }
+    .hero-ranking-table td:not(.hero-ranking-name) { white-space: nowrap; }
+    .hero-ranking-table .hero-ranking-name { min-width: 140px; }
+    .hero-ranking-table button { text-align: left; min-height: 32px; color: #f3d98b; text-decoration: underline; text-underline-offset: 3px; }
+    #hero-ranking-modal button:focus-visible { outline: 2px solid #f3d98b; outline-offset: 2px; }
   </style>
 </head>
 <body class="min-h-screen pb-12">
@@ -245,6 +257,7 @@
             +1%
           </button>
         </div>
+        <button type="button" id="hero-ranking-open" onclick="openHeroRanking()" aria-haspopup="dialog" aria-controls="hero-ranking-modal" class="px-3 py-2 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30 font-semibold">英雄勝負排名</button>
       </div>
     </div>
   </header>
@@ -475,7 +488,6 @@
               <button type="button" data-objective-side="attacker" data-objective="dps" onclick="setObjective('attacker','dps')" aria-pressed="true">DPS貢獻</button>
               <button type="button" data-objective-side="attacker" data-objective="reduction" onclick="setObjective('attacker','reduction')" aria-pressed="false">減傷DPS</button>
               <button type="button" data-objective-side="attacker" data-objective="duel" onclick="setObjective('attacker','duel')" aria-pressed="false">對攻獲勝</button>
-              <button type="button" id="atk-recalculate-combat" onclick="updateAll()" title="按目前雙方裝備重新計算對戰結果，不更換裝備" class="ml-auto min-h-11 rounded border border-amber-500/40 bg-amber-950/30 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/40">重新計算</button>
             </div>
             <p id="atk-cp-help" class="text-xs text-amber-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
@@ -487,12 +499,12 @@
                 </label>
                 <button type="button" id="atk-lock-shoes-water" onclick="lockShoesAndMagicWater('attacker')" class="min-h-11 px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 hover:bg-amber-500/25" title="第5格放入百里長靴、第6格放入抗魔法藥劑，並鎖定及顯示這兩格">鎖定鞋和魔水</button>
               </div>
-              <label class="block text-[11px] text-gray-400 flex justify-between"><span>未鎖欄金額</span>
-                <span class="font-mono-num text-amber-300"><span id="atk-smart-gold-val">20000</span> 金</span></label>
-              <input id="atk-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('attacker')" class="w-full accent-amber-400 cursor-pointer">
-              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>快速搜尋：性價比候選數</span>
-                <input id="atk-smart-cp" type="number" min="1" max="142" value="70" onchange="onSmartCpInput('attacker')" class="w-16 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-amber-300 text-right"></label>
-              <p id="atk-smart-note" class="text-[10px] text-gray-500">快速搜尋限制候選；完整搜尋考慮全部裝備。可重複，鎖定欄保留。</p>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>總預算（含鎖定裝備）</span>
+                <span class="flex items-center gap-1 text-amber-300"><input id="atk-smart-gold-val" type="number" min="0" max="60000" step="1" value="20000" onchange="onSmartGoldInput('attacker',this)" class="w-24 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-right"> 金</span></label>
+              <input id="atk-smart-gold" type="range" min="0" max="60000" step="1" value="20000" aria-label="攻方智能出裝總預算" oninput="onSmartGoldInput('attacker',this)" class="w-full accent-amber-400 cursor-pointer">
+              <div class="flex items-center justify-between gap-2 text-xs text-gray-300"><span>未鎖裝備剩餘預算</span>
+                <span id="atk-smart-remaining" class="font-mono-num text-amber-300">20000 金</span></div>
+              <p id="atk-smart-note" class="text-[10px] text-gray-500">完整搜尋考慮全部裝備。可重複，鎖定欄保留。</p>
               <div class="flex flex-wrap items-center gap-2">
                 <p id="atk-smart-status" role="status" class="flex-1 text-[11px] text-amber-200">尚未搜尋</p>
                 <button type="button" id="atk-smart-stop" onclick="stopSmartSearch('attacker')" disabled class="min-h-11 px-2 rounded bg-gray-800 text-xs text-gray-300 disabled:opacity-30">停止</button>
@@ -521,11 +533,13 @@
                 <div class="font-mono-num font-bold text-amber-300 mt-0.5"><span id="atk-cooldown">1.70</span> 秒/下</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">+<span id="atk-ias">0</span>% 攻速 (<span id="atk-aps">0.59</span> 下/秒)</div>
                 <div class="text-[11px] text-gray-400 font-mono-num mt-1" title="有效 BAT = 原始 BAT ÷ 攻速倍率 × BAT 倍率；攻擊間隔再套用敏捷與百分比攻速">有效 BAT: <strong id="atk-bat" class="text-amber-300 whitespace-nowrap">1.80s</strong></div>
+                <div id="atk-ias-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words whitespace-pre-line"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效暴擊期望倍率</div>
                 <div class="font-mono-num font-bold text-red-400 mt-0.5"><span id="atk-crit-mult">1.000</span> 倍</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">有效暴擊率: <span id="atk-crit-chance">0.0%</span></div>
+                <div id="atk-crit-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words whitespace-pre-line"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總護甲 / 物理減傷</div>
@@ -543,6 +557,7 @@
                 <div class="text-gray-400 text-[11px]">有效魔法抗性</div>
                 <div class="font-mono-num font-bold text-purple-300 mt-0.5"><span id="atk-magic-res">25.0</span>%</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">法術實傷倍率: <span id="atk-magic-mult">75.0</span>%</div>
+                <div id="atk-magic-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words whitespace-pre-line"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">生命值</div>
@@ -641,7 +656,6 @@
               <button type="button" data-objective-side="defender" data-objective="dps" onclick="setObjective('defender','dps')" aria-pressed="false">DPS貢獻</button>
               <button type="button" data-objective-side="defender" data-objective="reduction" onclick="setObjective('defender','reduction')" aria-pressed="true">減傷DPS</button>
               <button type="button" data-objective-side="defender" data-objective="duel" onclick="setObjective('defender','duel')" aria-pressed="false">對攻獲勝</button>
-              <button type="button" id="def-recalculate-combat" onclick="updateAll()" title="按目前雙方裝備重新計算對戰結果，不更換裝備" class="ml-auto min-h-11 rounded border border-sky-500/40 bg-sky-950/30 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-900/40">重新計算</button>
             </div>
             <p id="def-cp-help" class="text-xs text-sky-300/80 mb-1">—</p>
             <p class="text-xs text-gray-400 mb-3">點卡片更換裝備；隱藏僅排除計算。按住「⠿ 拖動」移到其他格，調整取得順序測試相沖。</p>
@@ -653,12 +667,12 @@
                 </label>
                 <button type="button" id="def-lock-shoes-water" onclick="lockShoesAndMagicWater('defender')" class="min-h-11 px-2.5 py-1 rounded bg-sky-500/15 border border-sky-500/40 text-xs text-sky-200 hover:bg-sky-500/25" title="第5格放入百里長靴、第6格放入抗魔法藥劑，並鎖定及顯示這兩格">鎖定鞋和魔水</button>
               </div>
-              <label class="block text-[11px] text-gray-400 flex justify-between"><span>未鎖欄金額</span>
-                <span class="font-mono-num text-sky-300"><span id="def-smart-gold-val">20000</span> 金</span></label>
-              <input id="def-smart-gold" type="range" min="0" max="60000" step="100" value="20000" oninput="onSmartGoldInput('defender')" class="w-full accent-sky-400 cursor-pointer">
-              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>快速搜尋：性價比候選數</span>
-                <input id="def-smart-cp" type="number" min="1" max="142" value="70" onchange="onSmartCpInput('defender')" class="w-16 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-sky-300 text-right"></label>
-              <p id="def-smart-note" class="text-[10px] text-gray-500">快速搜尋限制候選；完整搜尋考慮全部裝備。可重複，鎖定欄保留。</p>
+              <label class="flex items-center justify-between gap-2 text-[11px] text-gray-400"><span>總預算（含鎖定裝備）</span>
+                <span class="flex items-center gap-1 text-sky-300"><input id="def-smart-gold-val" type="number" min="0" max="60000" step="1" value="20000" onchange="onSmartGoldInput('defender',this)" class="w-24 min-h-11 px-2 rounded bg-[#191c24] border border-gray-700 font-mono-num text-right"> 金</span></label>
+              <input id="def-smart-gold" type="range" min="0" max="60000" step="1" value="20000" aria-label="守方智能出裝總預算" oninput="onSmartGoldInput('defender',this)" class="w-full accent-sky-400 cursor-pointer">
+              <div class="flex items-center justify-between gap-2 text-xs text-gray-300"><span>未鎖裝備剩餘預算</span>
+                <span id="def-smart-remaining" class="font-mono-num text-sky-300">20000 金</span></div>
+              <p id="def-smart-note" class="text-[10px] text-gray-500">完整搜尋考慮全部裝備。可重複，鎖定欄保留。</p>
               <div class="flex flex-wrap items-center gap-2">
                 <p id="def-smart-status" role="status" class="flex-1 text-[11px] text-sky-200">尚未搜尋</p>
                 <button type="button" id="def-smart-stop" onclick="stopSmartSearch('defender')" disabled class="min-h-11 px-2 rounded bg-gray-800 text-xs text-gray-300 disabled:opacity-30">停止</button>
@@ -687,11 +701,13 @@
                 <div class="font-mono-num font-bold text-sky-300 mt-0.5"><span id="def-cooldown">1.70</span> 秒/下</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">+<span id="def-ias">0</span>% 攻速 (<span id="def-aps">0.59</span> 下/秒)</div>
                 <div class="text-[11px] text-gray-400 font-mono-num mt-1" title="有效 BAT = 原始 BAT ÷ 攻速倍率 × BAT 倍率；攻擊間隔再套用敏捷與百分比攻速">有效 BAT: <strong id="def-bat" class="text-sky-300 whitespace-nowrap">1.80s</strong></div>
+                <div id="def-ias-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words whitespace-pre-line"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">有效暴擊期望倍率</div>
                 <div class="font-mono-num font-bold text-red-400 mt-0.5"><span id="def-crit-mult">1.000</span> 倍</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">有效暴擊率: <span id="def-crit-chance">0.0%</span></div>
+                <div id="def-crit-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words whitespace-pre-line"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">總護甲 / 物理減傷</div>
@@ -709,6 +725,7 @@
                 <div class="text-gray-400 text-[11px]">有效魔法抗性</div>
                 <div class="font-mono-num font-bold text-purple-300 mt-0.5"><span id="def-magic-res">25.0</span>%</div>
                 <div class="text-[10px] text-gray-400 font-mono-num">法術實傷倍率: <span id="def-magic-mult">75.0</span>%</div>
+                <div id="def-magic-hint" class="text-[10px] text-gray-500 leading-snug mt-0.5 break-words whitespace-pre-line"></div>
               </div>
               <div class="bg-[#191c24] p-2 rounded border border-gray-800/80">
                 <div class="text-gray-400 text-[11px]">生命值</div>
@@ -916,6 +933,30 @@
         <button type="button" onclick="closeHeroSheet()" class="w-8 h-8 rounded-lg bg-gray-800 text-gray-300">✕</button>
       </div>
       <div id="hero-sheet-body" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+    </div>
+  </div>
+  <div id="hero-ranking-modal" class="fixed inset-0 z-[70] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" aria-hidden="true" onclick="if(event.target===this)closeHeroRanking()">
+    <div role="dialog" aria-modal="true" aria-labelledby="hero-ranking-title" aria-describedby="hero-ranking-rules" class="hero-ranking-shell wc3-border bg-[#161922] rounded-xl overflow-hidden min-w-0">
+      <div class="px-3 sm:px-4 py-3 bg-[#1d222e] border-b border-amber-500/30 flex items-center justify-between gap-2 shrink-0">
+        <h2 id="hero-ranking-title" class="font-serif-tc text-base font-bold text-amber-300">英雄勝負排名</h2>
+        <button type="button" id="hero-ranking-close" onclick="closeHeroRanking()" aria-label="關閉英雄勝負排名" class="w-10 h-10 shrink-0 rounded-lg bg-gray-800 hover:bg-red-900/60 text-gray-300">✕</button>
+      </div>
+      <div class="px-3 sm:px-4 py-3 border-b border-gray-800 shrink-0 text-xs">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <div role="group" aria-label="英雄排行等級" class="flex gap-2">
+            <button type="button" id="hero-ranking-level-1" onclick="setHeroRankingLevel(1)" aria-pressed="true" class="summary-switch">1 級</button>
+            <button type="button" id="hero-ranking-level-35" onclick="setHeroRankingLevel(35)" aria-pressed="false" class="summary-switch">35 級</button>
+          </div>
+          <button type="button" id="hero-ranking-back" onclick="backToHeroRanking()" class="summary-switch hidden">← 返回排名</button>
+          <button type="button" id="hero-ranking-retry" onclick="requestHeroRanking()" class="summary-switch hidden">重試計算</button>
+        </div>
+        <p id="hero-ranking-rules" class="text-gray-400 leading-relaxed">完全空裝，所有技能（含天生 D／N）關閉、黃點 0、無犒賞；保留屬性成長、基礎回血、護甲與 30% 魔抗。同等級滿血同時對攻，以期望 DPS／回血計算，不模擬走位、射程、先手或隨機場次。</p>
+        <p id="hero-ranking-condition" class="text-amber-200 mt-1"></p>
+        <p class="text-gray-400 mt-1">按勝場↓、平場↓、敗場↑排序；同戰績並列。同歸於盡與雙方打不死均計平場。</p>
+        <p id="hero-ranking-status" role="status" aria-live="polite" class="text-gray-300 mt-2"></p>
+      </div>
+      <div id="hero-ranking-summary" class="hidden px-3 sm:px-4 py-3 border-b border-gray-800 shrink-0 text-xs"></div>
+      <div id="hero-ranking-content" class="hero-ranking-scroll" role="region" aria-label="英雄排名與對戰列表" tabindex="0" aria-busy="false"></div>
     </div>
   </div>
   <script src="data/heroes.js"></script>

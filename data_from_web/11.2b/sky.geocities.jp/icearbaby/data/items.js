@@ -2721,7 +2721,7 @@
     "img": "image/wuhe1/hetun.jpg",
     "desc": "攻擊+40 攻擊時讓敵人中毒35點 持續5秒 河豚毒最可怕的地方在於刀鋒上塗抹劇毒。",
     "base": "被動毒",
-    "poisonTruePerSec": 40,
+    "poisonTruePerSec": 35,
     "cat": "weapon",
     "dmg": 40,
     "str": 0,

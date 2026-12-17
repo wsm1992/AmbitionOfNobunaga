@@ -28,8 +28,8 @@
     const ITEM_GOLD_CAP = 15000;
     const state = {
       focusSide: 'attacker',
-      attacker: { heroId: null, objective:'dps', lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
-      defender: { heroId: null, objective:'reduction', lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000, smartCpTop: 70 },
+      attacker: { heroId: null, objective:'dps', lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000 },
+      defender: { heroId: null, objective:'reduction', lvl: 18, timing: 'early', skillOn: {}, skillLvl: {}, yellow: null, kaoshang: false, orbPick: 0, slots: [null,null,null,null,null,null], hidden: [false,false,false,false,false,false], locked: [false,false,false,false,false,false], smartOn: false, smartGold: 20000 },
       inspectId: null
     };
     const SAVE_KEY = 'nobunaga-dps-11.2b-v1';
@@ -100,7 +100,6 @@
         locked: (s.locked||[]).slice(0,6),
         smartOn: !!s.smartOn,
         smartGold: s.smartGold|0,
-        smartCpTop: s.smartCpTop|0,
         _skillHero: s._skillHero || s.heroId
       };
     }
@@ -134,8 +133,7 @@
       s.hidden = sanitizeHidden(data.hidden);
       s.locked = sanitizeHidden(data.locked);
       s.smartOn = !!data.smartOn;
-      s.smartGold = Math.max(0, Math.min(60000, Math.round((Number.isFinite(+data.smartGold) && data.smartGold != null ? +data.smartGold : 20000)/100)*100));
-      s.smartCpTop = Math.max(1, Math.min(142, +data.smartCpTop || 70));
+      s.smartGold = Math.max(0, Math.min(60000, Math.round(Number.isFinite(+data.smartGold) && data.smartGold != null ? +data.smartGold : 20000)));
       s.skillOn = (data.skillOn && typeof data.skillOn==='object') ? Object.assign({}, data.skillOn) : {};
       s.skillLvl = (data.skillLvl && typeof data.skillLvl==='object') ? Object.assign({}, data.skillLvl) : {};
       s.yellow = (data.yellow == null) ? null : Math.max(0, Math.min(9, data.yellow|0));
@@ -246,6 +244,7 @@
         ? 'px-2 py-0.5 rounded font-mono-num font-semibold bg-amber-500/25 text-amber-300 border border-amber-400/50 transition'
         : 'px-2 py-0.5 rounded font-mono-num font-semibold text-gray-400 hover:text-white transition';
       updateAll();
+      if (heroRankingUi.open) requestHeroRanking();
     }
     function defaultHero(facPrefer, namePrefer){
       const all = Object.values(HEROES);
@@ -328,7 +327,7 @@
         bits.push('法球 ' + probabilityText(it.orbChance == null ? 1 : it.orbChance) + ' × ' + damageText + ' 點魔法傷害（受法球選擇、吸血與暴擊影響）');
         if (it.orbAoe) bits.push('周圍範圍傷害不計入主目標 DPS');
       }
-      if (it.cleaveDmg || it.cleaveChance) bits.push('粉碎波 ' + probabilityText(it.cleaveChance == null ? 1 : it.cleaveChance) + ' × ' + number(it.cleaveDmg || 0) + ' 點魔法傷害（各源獨立）');
+      if (it.cleaveDmg || it.cleaveChance) bits.push('粉碎波 ' + probabilityText(it.cleaveChance == null ? 1 : it.cleaveChance) + ' × ' + number(it.cleaveDmg || 0) + ' 點魔法傷害（' + (it.id==='shenxi' ? '僅近戰英雄，' : '') + '各源獨立）');
       if (it.poisonTruePerSec) bits.push('慢性毒 ' + number(it.poisonTruePerSec) + ' 點真傷/秒（同組只計最後來源）');
       return bits.join('；');
     }
@@ -375,6 +374,7 @@
       if (fx.orbDmg) bits.push('法球 '+probabilityText(fx.orbChance==null?1:fx.orbChance)+' × '+arr(fx.orbDmg));
       if (fx.orbOverrides) bits.push('優先覆蓋 '+fx.orbOverrides.map(id=>ITEMS[id]?ITEMS[id].name:id).join('／')+'的法球觸發');
       if (fx.suppressesChronicPoison) bits.push('覆蓋被動毒傷害（慢性毒）');
+      if (fx.becomesRanged) bits.push('變為遠攻，神息粉碎波不計傷害');
       if (fx.cloneAtk) bits.push('分身攻擊 '+arr((Array.isArray(fx.cloneAtk)?fx.cloneAtk.map(x=>x*100):[fx.cloneAtk*100]))+'%');
       if (fx.neverMiss) bits.push('必中');
       return bits.join('；');
@@ -892,16 +892,16 @@
       const lab = $(pre+'-smart-gold-val');
       const note = $(pre+'-smart-note');
       if (on) on.checked = !!state[side].smartOn;
-      const g = Math.max(0, Math.min(SMART_GOLD_MAX, Math.round((state[side].smartGold||0)/100)*100));
+      const g = Math.max(0, Math.min(SMART_GOLD_MAX, Math.round(state[side].smartGold||0)));
       state[side].smartGold = g;
       if (sl) sl.value = g;
-      if (lab) lab.textContent = String(g);
-      const topEl = $(pre+'-smart-cp');
-      let top = Math.max(1, Math.min(142, +state[side].smartCpTop || 70));
-      state[side].smartCpTop = top;
-      if (topEl) topEl.value = top;
-      const openN = ensureLocked(side).filter(x => !x).length;
-      if (note) note.textContent = OBJECTIVES[objective]+'：固定對方目前裝備，僅搜尋此側。未鎖 '+openN+' 欄預算 '+g+' 金（鎖定另計）；快速搜尋取性價比前 '+top+'，完整搜尋不限制候選。'+(objective==='duel' ? '取勝效率為排序分數：胜利100÷（1＋擊殺秒數），落敗−100×對方剩血÷固定對方滿血，同歸0、僵局−100。能贏時越快越好，落敗時對方剩血越少越好；同分勝利先比擊殺時間，再比自己剩血，不是DPS或勝率。完整對攻搜尋可能較慢，可停止。' : '');
+      if (lab && document.activeElement!==lab) lab.value = g;
+      const locked = ensureLocked(side);
+      const openN = locked.filter(value => !value).length;
+      const lockedGold = EquipmentOptimizer.equipmentCost(state[side].slots.map((id,index) => locked[index] ? id : null),ITEMS);
+      const remaining = $(pre+'-smart-remaining');
+      if (remaining) remaining.textContent = Math.max(0,g-lockedGold)+' 金';
+      if (note) note.textContent = OBJECTIVES[objective]+'：固定對方目前裝備，僅搜尋此側。總預算 '+g+' 金，已鎖定 '+lockedGold+' 金（含隱藏裝備），未鎖 '+openN+' 欄可用 '+Math.max(0,g-lockedGold)+' 金。'+(lockedGold>g ? '鎖定裝備已超出預算 '+(lockedGold-g)+' 金；請提高預算或解除鎖定。' : '')+'完整搜尋不限制候選。'+(objective==='duel' ? '取勝效率為排序分數：胜利100÷（1＋擊殺秒數），落敗−100×對方剩血÷固定對方滿血，同歸0、僵局−100。能贏時越快越好，落敗時對方剩血越少越好；同分勝利先比擊殺時間，再比自己剩血，不是DPS或勝率。完整對攻搜尋可能較慢，可停止。' : '');
       const status=smartStatus[side];
       const progress=$(pre+'-smart-status');
       if (progress){
@@ -926,29 +926,15 @@
       if (state[side].smartOn) smartOptimize(side);
       else { stopSmartSearch(side); syncSmartUi(side); saveSetup(); }
     }
-    function onSmartCpInput(side){
+    function onSmartGoldInput(side, input){
       const pre = side==='attacker' ? 'atk' : 'def';
-      const el = $(pre+'-smart-cp');
-      let v = Math.round(+el.value || 70);
-      v = Math.max(1, Math.min(142, v));
-      el.value = v;
-      state[side].smartCpTop = v;
+      const source = input || $(pre+'-smart-gold');
+      const value = Number(source.value);
+      state[side].smartGold = Math.max(0, Math.min(SMART_GOLD_MAX, Number.isFinite(value) ? Math.round(value) : 0));
+      source.value = state[side].smartGold;
       syncSmartUi(side);
-      if (!state[side].smartOn) { saveSetup(); return; }
-      queueSmartOptimize(side);
-    }
-    function onSmartGoldInput(side){
-      const pre = side==='attacker' ? 'atk' : 'def';
-      const sl = $(pre+'-smart-gold');
-      let v = Math.round((+sl.value||0)/100)*100;
-      v = Math.max(0, Math.min(SMART_GOLD_MAX, v));
-      sl.value = v;
-      state[side].smartGold = v;
-      const lab = $(pre+'-smart-gold-val');
-      if (lab) lab.textContent = String(v);
-      syncSmartUi(side);
-      if (!state[side].smartOn) { saveSetup(); return; }
-      queueSmartOptimize(side);
+      saveSetup();
+      if (state[side].smartOn) queueSmartOptimize(side);
     }
     function isShoesAndMagicWaterLocked(side){
       const loadout = state[side];
@@ -984,7 +970,7 @@
         side, objective:state[side].objective, context:createObjectiveSnapshot(side), catalog:Object.values(ITEMS),
         slots:state[side].slots.slice(), locked:ensureLocked(side).slice(),
         hidden:(state[side].hidden || Array(6).fill(false)).slice(),
-        budget:Math.max(0,state[side].smartGold|0), top:state[side].smartCpTop,
+        budget:Math.max(0,state[side].smartGold|0), top:70,
         opponentItems:activeItems(otherSide(side))
       };
     }
@@ -1034,14 +1020,11 @@
     }
     function smartCandidate(request, slots){
       if (!Array.isArray(slots) || slots.length!==6) return null;
-      let cost=0;
       for (let index=0;index<6;index++){
-        if (request.locked[index]) {if (slots[index]!==request.slots[index]) return null;}
-        else if (slots[index]) {
-          if (!ITEMS[slots[index]] || ITEMS[slots[index]].price<=0) return null;
-          cost+=ITEMS[slots[index]].price;
-        }
+        if (request.locked[index] && slots[index]!==request.slots[index]) return null;
+        if (slots[index] && (!ITEMS[slots[index]] || (!request.locked[index] && ITEMS[slots[index]].price<=0))) return null;
       }
+      const cost=EquipmentOptimizer.equipmentCost(slots,ITEMS);
       if (cost>request.budget) return null;
       const hidden=request.hidden.map((value,index) => request.locked[index] && value);
       const mine=itemsFromIds(slots,hidden);
@@ -1114,6 +1097,11 @@
         syncSmartUi(side);saveSetup();return;
       }
       const request=smartRequest(side),contextKey=smartContextKey(request),key=smartFingerprint(request);
+      const lockedGold=EquipmentOptimizer.equipmentCost(request.slots.map((id,index) => request.locked[index] ? id : null),ITEMS);
+      if (lockedGold>request.budget){
+        smartStatus[side]={phase:'error',key,message:'已鎖定裝備共 '+lockedGold+' 金，超過總預算 '+request.budget+' 金；請提高預算或解除鎖定。'};
+        syncSmartUi(side);saveSetup();return;
+      }
       request.seeds=(smartCache.get(contextKey)||[]).filter(candidate => candidate.cost<=request.budget).map(candidate => candidate.slots);
       pushLoadout(side);
       const job={id:++smartSequence,side,request,contextKey,key,started:performance.now(),best:null,historyIndex:null,fallback:false};
@@ -1368,7 +1356,48 @@
         return '<button type="button" onclick="setOrbPick('+i+',\''+side+'\')" class="px-2 py-0.5 rounded border '+(on?'bg-emerald-500/20 text-emerald-300 border-emerald-400/50':'bg-gray-800 text-gray-400 border-gray-700')+'">'+s.name+'</button>';
       }).join('');
     }
-    function fillHeroPanel(prefix, h, st, items, extra){
+    function groupFormulaSources(sources, keyOf){
+      const groups = new Map();
+      sources.forEach(source => {
+        const key = keyOf(source);
+        if (!groups.has(key)) groups.set(key, {source, count:0, entries:[]});
+        const group = groups.get(key);
+        group.count++;
+        group.entries.push(source);
+      });
+      return Array.from(groups.values());
+    }
+    function formulaSourceName(group){
+      return group.source.name + (group.count>1 ? ' × '+group.count : '');
+    }
+    function critFormulaKey(source){
+      return JSON.stringify([source.name, source.rawChance, source.chance, source.mult, source.bonusDmg||0]);
+    }
+    function critMultiplierFormula(cex){
+      if (!cex.rows.length) return '有效暴擊期望倍率 E = 1.000 倍（無暴擊來源）';
+      const groups = groupFormulaSources(cex.rows, critFormulaKey);
+      const terms = groups.map(group => {
+        const effective = group.entries.reduce((total, source) => total+source.effective, 0);
+        return (effective*100).toFixed(4)+'% × ('+(group.source.mult||1)+' − 1)（'+formulaSourceName(group)+'）';
+      });
+      const lines = ['有效暴擊期望倍率 E = 1 ＋ '+terms.join(' ＋ ')+' = '+cex.mult.toFixed(3)+' 倍',
+        '有效機率先查 PRD，再依取得順序扣除後續暴擊覆蓋；同時發動取後者倍率。'];
+      if (groups.some(group => group.count>1)) lines.push('同裝備 × 件數：先合計各件覆蓋後的有效機率，不直接將單件機率乘件數。');
+      if (cex.bonusDmg) {
+        const bonusTerms = groups.filter(group => group.source.bonusDmg).map(group => {
+          const effective = group.entries.reduce((total, source) => total+source.effective, 0);
+          return (effective*100).toFixed(4)+'% × '+group.source.bonusDmg+'（'+formulaSourceName(group)+'）';
+        });
+        lines.push('固定附加期望 = '+bonusTerms.join(' ＋ ')+' = '+cex.bonusDmg.toFixed(2)+'（另加傷害，不乘暴擊倍率）');
+      }
+      return lines.join('\n');
+    }
+    function critMissFormula(sources){
+      return groupFormulaSources(sources, critFormulaKey).map(group =>
+        '(1−'+(group.source.chance*100).toFixed(1)+'%（'+group.source.name+'）)'+(group.count>1 ? '^'+group.count : '')
+      ).join(' × ') || '1';
+    }
+    function fillHeroPanel(prefix, h, st, items, extra, opponentBonuses){
       extra = extra || {notes:[]};
       const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
       if (!st) return;
@@ -1399,29 +1428,38 @@
       set(prefix+'-agi-armor', '+' + (((st.agi||0)*AGI_ARMOR).toFixed(1)));
       set(prefix+'-magic-res', ((st.mres||0)*100).toFixed(1));
       set(prefix+'-magic-mult', ((1-(st.mres||0))*100).toFixed(1));
-      let orbMagicAvg = 0, cleaveMagicAvg = 0;
+      const magicMultFormula = '法術實傷倍率 = 100% − '+(Math.round((st.mres||0)*1000000)/10000)+'% = '+((1-(st.mres||0))*100).toFixed(1)+'%';
+      let orbMagicAvg = 0, cleaveMagicAvg = 0, critFormula = '';
       if (h) {
         const side = prefix==='atk' ? 'attacker' : 'defender';
         const stream = acquireStream(h, items||[], 0, state[side].timing||'early', extra.list||[]);
         const cex = expectedCritMult(stream.filter(x => x.kind==='crit'));
         set(prefix+'-crit-mult', cex.mult.toFixed(3));
+        critFormula = critMultiplierFormula(cex);
+        set(prefix+'-crit-hint', critFormula);
         const rawUnion = 1-stream.filter(effect=>effect.kind==='crit').reduce((none,effect)=>none*(1-effect.rawChance),1);
         $(prefix+'-crit-chance').innerHTML = (rawUnion*100).toFixed(1)+'%（有效 '+probabilityLink(cex.chance)+'）';
         const orb = (st.ls||0) > 0 ? null : pickOrb(collectOrbSources(items||[], extra.list||[]), side);
         orbMagicAvg = orb ? orb.dmg * orb.chance * (1-(cex.chance||0)) : 0;
-        cleaveMagicAvg = expectedCleave(collectCleaves(items||[], extra.list||[])).e;
+        cleaveMagicAvg = expectedCleave(collectCleaves(items||[], extra.list||[], h)).e;
       }
       set(prefix+'-avg-magic-dmg', (orbMagicAvg + cleaveMagicAvg).toFixed(1));
       const formulaEl = $(prefix+'-panel-formula');
       if (!formulaEl) return;
       if (!h) {
-        formulaEl.textContent = '木樁：護甲 / 生命 / 魔抗由右側欄位直接指定，無三圍成長。';
+        const magicFormula = '有效魔法抗性 = 手動設定 '+((st.mres||0)*100).toFixed(1)+'%\n'+magicMultFormula;
+        set(prefix+'-magic-hint', magicFormula);
+        formulaEl.textContent = '木樁：護甲 / 生命 / 魔抗由右側欄位直接指定，無三圍成長。\n'+magicFormula;
         set(prefix+'-hp-hint', '手動指定');
         set(prefix+'-mp-hint', '—');
         set(prefix+'-regen-hint', '—');
         set(prefix+'-armor-hint', '手動指定');
         set(prefix+'-eva-hint', '—');
         set(prefix+'-dmg-hint', '—');
+        set(prefix+'-ias-hint', '—');
+        set(prefix+'-crit-hint', '—');
+        set(prefix+'-crit-mult', '1.000');
+        set(prefix+'-crit-chance', '0.0%');
         set(prefix+'-str-hint', '—');
         set(prefix+'-agi-hint', '—');
         set(prefix+'-int-hint', '—');
@@ -1444,13 +1482,17 @@
         return fmtN(n, d) + '（' + name + '）';
       };
       const joinPlus = (parts) => parts.filter(Boolean).join(' ＋ ');
-      const itemTerms = (key, d) => (items||[]).filter(Boolean).filter(i => i[key]).map(i => term(i[key], i.name, d));
+      const itemValueTerms = (valueOf, format, suffix='', additive=true) => {
+        const groups = groupFormulaSources((items||[]).filter(item => item && valueOf(item)), item => JSON.stringify([item.id||item.name, valueOf(item)]));
+        return groups.map(group => format(valueOf(group.source)) + (additive && group.count>1 ? ' × '+group.count : '') + '（' + group.source.name + suffix + (!additive && group.count>1 ? ' × '+group.count : '') + '）');
+      };
+      const itemTerms = (key, d) => itemValueTerms(item => item[key], value => fmtN(value, d));
       const noteTerms = (stat, d, scale) => notes.filter(n => n.stat === stat && typeof n.v === 'number' && n.v).map(n => term((scale ? n.v * scale : n.v), n.src, d));
       const hpParts = [term(h.baseHp, '基礎HP', 0), (st.str||0) ? (fmtN(st.str, 0) + '（力量）× 25') : '', ...itemTerms('hp', 0), ...noteTerms('生命', 0), ...noteTerms('HP', 0)];
       const mpParts = [(st.int||0) ? (fmtN(st.int, 0) + '（智慧）× 12') : '', term(h.baseMp||0, '基礎MP', 0), ...itemTerms('mp', 0), ...noteTerms('法力', 0), ...noteTerms('MP', 0)];
       const hrParts = [(st.str||0) ? (fmtN(st.str, 0) + '（力量）× 0.05') : '', ...itemTerms('hpRegen', 2), ...noteTerms('回血', 2)];
       if (extra.hpPctRegen) hrParts.push(fmtN((st.hp||0) * extra.hpPctRegen, 2) + '（犒賞全軍 2%HP）');
-      const mpPctParts = (items||[]).filter(Boolean).filter(it => it.mpRegenPct).map(it => fmtN(it.mpRegenPct*100, 2) + '%（' + it.name + '）');
+      const mpPctParts = itemValueTerms(item => item.mpRegenPct*100, value => fmtN(value, 2)+'%');
       if (extra.mpRegenPct) mpPctParts.push(fmtN(extra.mpRegenPct*100, 2) + '%（技能）');
       const mpPctText = st.mpRegenPct ? ' × (1 ＋ ' + mpPctParts.join(' ＋ ') + ')' : '';
       const mrParts = ['(' + fmtN(st.int, 0) + '（智慧）× ' + INT_MPREGEN + ' ＋ ' + BASE_MPREGEN + '（基礎回魔）)' + mpPctText, ...itemTerms('mpRegen', 2), ...noteTerms('回魔', 2)];
@@ -1460,21 +1502,28 @@
         ((extra.agi||0)-(extra.yellowAdd||((extra.yellow||0)*2))) ? (fmtN((extra.agi||0)-(extra.yellowAdd||((extra.yellow||0)*2)), 0) + '（技能敏捷）÷ 3') : '',
         ...noteTerms('護甲', 1),
         ...itemTerms('armor', 1),
-        ...(items||[]).filter(Boolean).filter(i => (i.agi||0)+(i.all||0)).map(i => term(((i.agi||0)+(i.all||0))*AGI_ARMOR, i.name + '敏捷', 1)),
+        ...itemValueTerms(item => ((item.agi||0)+(item.all||0))*AGI_ARMOR, value => fmtN(value, 1), '敏捷'),
         term((extra.yellowAdd || ((extra.yellow||0)*2)) * AGI_ARMOR, '黃點敏捷', 1),
         st.armorShred ? ('−' + fmtN(st.armorShred, 1) + '（對方減甲）') : ''
       ];
-      const evaItems = (items||[]).filter(Boolean).filter(i => i.evasion);
       const evaNotes = notes.filter(n => n.stat === '閃避' && n.v);
       const evaParts = [
-        ...evaItems.map(i => probabilityText(i.evasion) + '（' + i.name + '）'),
+        ...itemValueTerms(item => item.evasion, probabilityText, '', false),
         ...evaNotes.map(n => probabilityText(n.v) + '（' + n.src + '）')
       ];
-      const mresParts = [term((h.baseMagicRes||0)*100, '基礎魔抗', 1).replace('（', '%（')];
-      if (h.baseMagicRes) mresParts[0] = fmtN((h.baseMagicRes||0)*100, 1) + '%（基礎魔抗）';
-      else mresParts.length = 0;
-      (items||[]).filter(Boolean).filter(i => i.magicRes).forEach(i => mresParts.push(fmtN((i.magicRes > 1 ? i.magicRes : i.magicRes*100), 1) + '%（' + i.name + '）'));
-      notes.filter(n => n.stat === '魔抗' && n.v).forEach(n => mresParts.push(fmtN((n.v > 1 ? n.v : n.v*100), 1) + '%（' + n.src + '）'));
+      const evaSourceCount = (items||[]).filter(item => item && item.evasion).length + evaNotes.length;
+      const mresParts = [fmtN((h.baseMagicRes||0)*100, 4)+'%（英雄基礎魔抗）'];
+      mresParts.push(...itemValueTerms(item => item.magicRes*100, value => fmtN(value, 4)+'%'));
+      const magicSkills = (extra.list||[]).filter(effect => effect.fx.magicRes).map(effect => ({value:fxAt(effect.fx.magicRes, effect.lvl), name:effect.src}));
+      magicSkills.filter(effect => effect.value).forEach(effect => mresParts.push(fmtN(effect.value*100, 4)+'%（'+effect.name+'）'));
+      const otherMagicRes = (extra.magicRes||0)-magicSkills.reduce((total, effect) => total+effect.value, 0);
+      if (Math.abs(otherMagicRes)>1e-9) mresParts.push(fmtN(otherMagicRes*100, 4)+'%（其他技能魔抗）');
+      const magicResTotal = (h.baseMagicRes||0)+(extra.magicRes||0)+(items||[]).reduce((total, item) => total+(item?.magicRes||0), 0);
+      const spellRedParts = itemValueTerms(item => item.spellRed*100, value => fmtN(value, 4)+'%', '', false);
+      const magicFormula = (st.spellRed
+        ? '魔抗加成合計 = '+joinPlus(mresParts)+' = '+fmtN(magicResTotal*100, 4)+'%\n有效魔法抗性 = 1 − (1 − '+fmtN(magicResTotal*100, 4)+'%) × (1 − '+fmtN(st.spellRed*100, 4)+'%（'+st.spellRedSrc+'）) = '+((st.mres||0)*100).toFixed(1)+'%'
+        : '有效魔法抗性 = '+joinPlus(mresParts)+' = '+((st.mres||0)*100).toFixed(1)+'%')+'\n'+magicMultFormula+(spellRedParts.length ? '\n法術減傷來源：'+spellRedParts.join(' ／ ')+'（只取最後取得來源，不累加）' : '');
+      set(prefix+'-magic-hint', magicFormula);
       const wAtkParts = [
         term(st.dice, '白字骰均', 0),
         term(st.primWhite, '白字' + pN, 0),
@@ -1485,7 +1534,7 @@
       const noteStat = h.primaryAttr==='str' ? '力量' : h.primaryAttr==='agi' ? '敏捷' : '智力';
       const gAtkParts = [
         ...itemTerms('dmg', 0),
-        ...(items||[]).filter(Boolean).filter(i => (i[pk]||0)+(i.all||0)).map(i => term((i[pk]||0)+(i.all||0), i.name + pN, 0)),
+        ...itemValueTerms(item => (item[pk]||0)+(item.all||0), value => fmtN(value, 0), pN),
         ...noteTerms(noteStat, 0),
         term(yAdd, '黃點' + pN, 0),
         term(st.auraAdd, '命令光環', 1),
@@ -1499,8 +1548,8 @@
         '回血 ' + (st.hpRegen||0).toFixed(2) + '/秒 ＝ ' + (joinPlus(hrParts) || '0'),
         '回魔 ' + (st.mpRegen||0).toFixed(2) + '/秒 ＝ ' + (joinPlus(mrParts) || '0'),
         '護甲 ' + (st.armor||0).toFixed(1) + ' ＝ ' + (joinPlus(arParts) || '0') + '（減傷 ' + (red*100).toFixed(1) + '%）',
-        '閃避 ' + ((st.eva||0)*100).toFixed(1) + '% ＝ ' + (evaParts.length ? evaParts.join(' ／ ') + (evaParts.length > 1 ? '（取最高）' : '') : '0'),
-        '魔抗 ' + ((st.mres||0)*100).toFixed(1) + '% ＝ ' + (joinPlus(mresParts) || '0'),
+        '閃避 ' + ((st.eva||0)*100).toFixed(1) + '% ＝ ' + (evaParts.length ? evaParts.join(' ／ ') + (evaSourceCount > 1 ? '（取最高，不累加）' : '') : '0'),
+        magicFormula,
         '白字攻 ' + (st.white||0).toFixed(0) + ' ＝ ' + (joinPlus(wAtkParts) || '0'),
         '綠字攻 ' + (st.green||0).toFixed(0) + ' ＝ ' + (joinPlus(gAtkParts) || '0'),
         '均攻 ' + (st.avg||0).toFixed(1) + ' ＝ 白字 ' + (st.white||0).toFixed(0) + ' ＋ 綠字 ' + (st.green||0).toFixed(0),
@@ -1528,16 +1577,26 @@
         if (nLv && per) parts.push(nLv + '×' + fmtP(per));
         (notes||[]).filter(n => n.stat === noteStat && typeof n.v === 'number' && n.v).forEach(n => parts.push(fmtP(n.v) + '（' + n.src + '）'));
         if (yAddHint) parts.push(fmtP(yAddHint) + '（黃點）');
-        (items||[]).filter(Boolean).forEach(it => {
-          const v = (it[key]||0) + (it.all||0);
-          if (v) parts.push(fmtP(v) + '（' + it.name + '）');
-        });
+        parts.push(...itemValueTerms(item => (item[key]||0)+(item.all||0), fmtP));
         return parts.join(' ＋ ');
       };
       set(prefix+'-str-hint', attrHint(h.baseStr, h.strPerLvl, 'str', '力量'));
       set(prefix+'-agi-hint', attrHint(h.baseAgi, h.agiPerLvl, 'agi', '敏捷'));
       set(prefix+'-int-hint', attrHint(h.baseInt, h.intPerLvl, 'intel', '智力'));
-      $(prefix+'-eva-hint').innerHTML = probabilityHtml(evaParts.length ? (evaParts.join(' ／ ') + (evaParts.length > 1 ? '（取最高）' : '')) : '0');
+      const iasTerms = [
+        fmtP(st.agi * agiIasRatio) + '%（總敏捷 ' + st.agi + ' × ' + agiIasRatio + '%）',
+        ...itemValueTerms(item => item.ias, value => fmtP(value)+'%', '直接攻速'),
+        ...notes.filter(note => note.stat==='攻速%' && typeof note.v==='number' && note.v).map(note => fmtP(note.v) + '%（' + note.src + '）')
+      ];
+      const reductionSources = (opponentBonuses?.notes||[]).filter(note => note.stat==='目標降攻速%' && note.v===st.targetIasReduction).map(note => note.src);
+      const reductionText = st.targetIasReduction ? ' − ' + fmtP(st.targetIasReduction) + '%（對方 ' + (reductionSources.join('／') || '技能降攻速') + '，取最高）' : '';
+      const rawIas = st.agi * agiIasRatio + (extra.ias||0) + (items||[]).reduce((total, item) => total+(item?.ias||0), 0) - (st.targetIasReduction||0);
+      const capSources = notes.filter(note => note.stat==='攻速上限').map(note => note.src);
+      const iasFormula = '攻速 ' + st.ias.toFixed(1) + '% ＝ ' + (extra.iasCap ? (capSources.join('／') || '技能') + '直接設為 400%' : '限制 −80%～400%（' + fmtP(rawIas) + '%）') + '\n來源：' + iasTerms.join(' ＋ ') + reductionText + ' ＝ ' + fmtP(rawIas) + '%';
+      const agilityFormula = '總敏捷 ' + st.agi + ' ＝ 取整（' + attrHint(h.baseAgi, h.agiPerLvl, 'agi', '敏捷') + '）';
+      set(prefix+'-ias-hint', iasFormula + '\n' + agilityFormula);
+      lines.splice(1, 0, iasFormula, agilityFormula, critFormula);
+      $(prefix+'-eva-hint').innerHTML = probabilityHtml(evaParts.length ? (evaParts.join(' ／ ') + (evaSourceCount > 1 ? '（取最高，不累加）' : '')) : '0');
       formulaEl.innerHTML = probabilityDetailsHtml(lines.join('\n'));
     }
     function updateAll(){
@@ -1583,8 +1642,8 @@
       const ast = heroStats(ah, state.attacker.lvl, aItems, 0, aBon, dBon);
       const dst = dh ? heroStats(dh, state.defender.lvl, dItems, 0, dBon, aBon) : dummyStats();
 
-      fillHeroPanel('atk', ah, ast, aItems, aBon);
-      fillHeroPanel('def', dh, dst, dItems, dBon||{});
+      fillHeroPanel('atk', ah, ast, aItems, aBon, dBon);
+      fillHeroPanel('def', dh, dst, dItems, dBon||{}, aBon);
 
       const fa = $('focus-attacker'), fd = $('focus-defender');
       if (fa) fa.className = 'focus-chip rounded-lg px-2.5 py-1.5 flex items-center gap-2 text-left' + (state.focusSide!=='defender'?' focus-chip-on':'');
@@ -1642,7 +1701,8 @@
       const orbActual = orbChance * (1-(cex.chance||0)); // 一擊斬永遠蓋法球，順序無差
       const orbMagic = orbDmg * orbChance;
       const magicPerHit = orbDmg * orbActual;
-      const cleavePack = expectedCleave(collectCleaves(C_items, C_bon.list));
+      const cleavePack = expectedCleave(collectCleaves(C_items, C_bon.list, C_ah));
+      const shenxiExcluded = C_items.some(item => item && !canApplyItemCleave(item, C_ah, C_bon.list));
       const cleaves = cleavePack.list;
       const cleaveE = cleavePack.e;
       const ls = C_ast.ls || 0;
@@ -1747,7 +1807,13 @@
       });
       if ($('crit-formula')) {
         const orderNote = C_timing==='late' ? '裝備先、技能後' : '技能先、裝備後';
-        const streamNames = stream.map(ev => (ev.kind==='crit'?'一擊斬':'狂怒擊')+' '+ev.name).join(' → ') || '無';
+        const streamRuns = [];
+        stream.forEach(source => {
+          const last = streamRuns[streamRuns.length-1];
+          if (last && JSON.stringify(last.source)===JSON.stringify(source)) last.count++;
+          else streamRuns.push({source, count:1});
+        });
+        const streamNames = streamRuns.map(group => (group.source.kind==='crit'?'一擊斬':group.source.kind==='bash'?'狂怒擊':'慢性毒')+' '+formulaSourceName(group)).join(' → ') || '無';
         let lines = [];
         lines.push('各來源先將原始率四捨五入至 5% 級距查 PRD 表，再以長期期望率估算以下相沖結果；不是逐次 PRD 模擬：');
         lines.push('　都沒中 → 普通傷害');
@@ -1755,26 +1821,41 @@
         lines.push('　只中狂怒擊 → 普攻＋附加＋暈眩');
         lines.push('　兩個都中 → 才看取得順序：一擊斬在前則兩者都算；一擊斬在後則狂怒擊被蓋掉（無附加）');
         lines.push('本局順序（'+orderNote+'）：'+streamNames);
-        if (!crits.length) {
-          lines.push('期望倍率 E = 1.000（無一擊斬）');
-        } else {
-          const terms = cex.rows.map((r,i) => {
-            const later = crits.slice(i+1).map(c => '(1−'+(c.chance*100).toFixed(1)+'% '+c.name+')').join('×') || '1';
-            return '　'+r.name+' '+probabilityText(r.rawChance)+' × '+later+' = 有效 '+((r.effective||0)*100).toFixed(1)+'% → ×'+r.mult+(r.bonusDmg?' ＋ '+r.bonusDmg+' 固定附加（不乘倍率，護甲減傷前）':'');
+        lines.push(critMultiplierFormula(cex));
+        if (crits.length) {
+          const groups = groupFormulaSources(cex.rows.map((source, index) => ({...source, index})), critFormulaKey);
+          const terms = groups.map(group => {
+            const runs = [];
+            group.entries.forEach(source => {
+              const last = runs[runs.length-1];
+              if (last && last.index+last.count===source.index) last.count++;
+              else runs.push({index:source.index, count:1});
+            });
+            const chance = (group.source.chance*100).toFixed(1)+'%';
+            const contributions = runs.map(run => {
+              const union = run.count>1 ? '(1−(1−'+chance+')^'+run.count+')' : chance;
+              return union+' × '+critMissFormula(crits.slice(run.index+run.count));
+            });
+            const effective = group.entries.reduce((total, source) => total+source.effective, 0);
+            return '　'+formulaSourceName(group)+' 原始 '+probabilityText(group.source.rawChance)+'：有效率'+(group.count>1?'合計':'')+' = '+contributions.join(' ＋ ')+' = 有效 '+(effective*100).toFixed(4)+'% → ×'+group.source.mult+(group.source.bonusDmg?' ＋ '+group.source.bonusDmg+' 固定附加（不乘倍率，護甲減傷前）':'');
           });
-          lines.push('一擊斬期望倍率 E = 未爆 '+((cex.none||0)*100).toFixed(1)+'%×1 + Σ獨佔×倍率 = '+cex.mult.toFixed(3)+'（多源同時用後者倍率）');
-          lines.push('任一擊斬率 = '+(cex.chance*100).toFixed(1)+'%');
+          lines.push('未暴擊率 = '+critMissFormula(crits)+' = 未爆 '+((cex.none||0)*100).toFixed(4)+'%');
+          lines.push('任一擊斬率 = 1 − 未暴擊率 = '+(cex.chance*100).toFixed(4)+'%');
           lines = lines.concat(terms);
-          if (cex.bonusDmg) lines.push('一擊斬固定附加期望 = Σ有效率 × 固定附加 = '+cex.bonusDmg.toFixed(2)+'（不加白字、不乘倍率，護甲減傷前）');
         }
         if (!bashes.length) {
           lines.push('狂怒擊期望附加 = 0');
         } else {
-          bashes.forEach(b => {
-            const later = (b.laterCrits||[]).map(c=>c.name+' '+(c.chance*100).toFixed(1)+'%').join('、') || '無（後面沒有一擊斬，不會被蓋）';
-            const earlier = (b.earlierCrits||[]).map(c=>c.name).join('、') || '無';
-            lines.push(b.name+' 單源 '+probabilityText(b.rawChance)+' × (1−後續一擊斬聯集 '+((b.cover||0)*100).toFixed(1)+'%) = 有效 '+((b.effective||0)*100).toFixed(1)+'%　期望 +'+(b.dmg*(b.effective||0)).toFixed(1));
-            lines.push('　與前面的一擊斬（'+earlier+'）同時 → 狂怒有效；與後面的一擊斬（'+later+'）同時 → 狂怒無傷害');
+          groupFormulaSources(bashes, source => JSON.stringify([source.name, source.rawChance, source.chance, source.dmg])).forEach(group => {
+            const source = group.source;
+            const effective = group.entries.reduce((total, entry) => total+entry.effective, 0);
+            const terms = group.entries.map(entry => (entry.chance*100).toFixed(1)+'% × (1−後續一擊斬聯集 '+((entry.cover||0)*100).toFixed(1)+'%)');
+            lines.push(formulaSourceName(group)+' 單源 '+probabilityText(source.rawChance)+'；有效率'+(group.count>1?'合計':'')+' = '+terms.join(' ＋ ')+' = 有效 '+(effective*100).toFixed(4)+'%　期望 +'+(source.dmg*effective).toFixed(1));
+            group.entries.forEach((entry, index) => {
+              const later = groupFormulaSources(entry.laterCrits||[], critFormulaKey).map(formulaSourceName).join('、') || '無（後面沒有一擊斬，不會被蓋）';
+              const earlier = groupFormulaSources(entry.earlierCrits||[], critFormulaKey).map(formulaSourceName).join('、') || '無';
+              lines.push('　'+(group.count>1?'第'+(index+1)+'件：':'')+'與前面的一擊斬（'+earlier+'）同時 → 狂怒有效；與後面的一擊斬（'+later+'）同時 → 狂怒無傷害');
+            });
           });
         }
         {
@@ -1795,12 +1876,14 @@
             lines.push(forced ? '本局法球由技能覆蓋規則決定，不可切換；敵方魔免則法球無傷害' : '雙物品法球不能同時發動，用數字鍵切換；敵方魔免則法球無傷害');
           }
         }
+        if (shenxiExcluded) lines.push('遠戰狀態（含開大變身）：神息粉碎波不計傷害，神息的攻擊力、力量與敏捷仍生效；其他粉碎波來源不受此限制');
         if (!cleaves.length) {
-          lines.push('粉碎波期望 = 0（無神息／赤炎／雷霆刃／血刃／炎龍）');
+          lines.push('粉碎波期望 = 0（無可生效的粉碎波來源）');
         } else {
           lines.push('粉碎波互不相沖，各源獨立骰，可同時中；吃魔抗、無視魔免、不被一擊斬壓掉');
-          cleaves.forEach(c => {
-            lines.push('　'+c.name+' '+probabilityText(c.rawChance)+' × '+c.dmg+' = 單下期望 '+(c.chance*c.dmg).toFixed(1));
+          groupFormulaSources(cleaves, source => JSON.stringify([source.name, source.rawChance, source.chance, source.dmg])).forEach(group => {
+            const source = group.source;
+            lines.push('　'+formulaSourceName(group)+' '+probabilityText(source.rawChance)+' × '+source.dmg+(group.count>1?' × '+group.count:'')+' = 單下期望 '+(source.chance*source.dmg*group.count).toFixed(1));
           });
           lines.push('粉碎波合計 '+cleaveE.toFixed(1)+' × (1−魔抗 '+(((C_dst.mres||0)*100).toFixed(1))+'%) × 命中 '+(hit*100).toFixed(1)+'%');
         }
@@ -1811,23 +1894,26 @@
       }
       $('formula-log-1').textContent = '三圍與裝備數值以 11.2B 資料站為準；資料站未列白字骰時用 20–26。BAT 預設 1.80（相沖表）。';
       $('formula-log-2').textContent = '所有事件來源先查 PRD 表取長期期望率，再估算相沖。兩個都中時才看取得順序：一擊斬A→狂怒→一擊斬B，與A同時狂怒有效，與B同時狂怒被蓋。';
-      $('formula-log-3').textContent = '粉碎波（神息／赤炎之怒／雷霆刃／血刃亂舞／炎龍）互不相沖，各骰各算，吃魔抗、無視魔免；三把神息可同時中。暴擊抑制法球但不壓粉碎波。';
-      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +12MP；回魔 = (智慧×0.06＋0.01)×(1＋Σ物品回魔加成%)；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋，通常不被暴擊／吸血／武器法球壓掉；西國無雙生效時覆蓋被動毒傷害。同組只計最後取得／學習的一個。';
+      $('formula-log-3').textContent = '粉碎波（神息／赤炎之怒／雷霆刃／血刃亂舞／炎龍）互不相沖，各骰各算，吃魔抗、無視魔免；神息粉碎波僅近戰英雄生效，近戰持三把可同時中；義龍 T 火龍化身、長宗 T 鬼若子生效時視為遠攻，不計神息粉碎波但保留其他屬性。暴擊抑制法球但不壓粉碎波。';
+      $('formula-log-4').textContent = '物理減傷 = 0.06A/(1+0.06|A|)；力 +25HP、+0.05回血；智 +12MP；回魔 = (智慧×0.06＋0.01)×(1＋Σ物品回魔加成%)；敏 +0.3甲、+2%攻速；主屬每點 +1 攻擊。慢性毒（河豚毒／梅鶯毒／蠱惑術／撕裂傷口／雷鳴豪槍）係每秒真實傷害：不乘 APS、不吃護甲格擋，通常不被暴擊／吸血／武器法球壓掉；西國無雙、松姬 W 癱瘓之矛或立花闇千代 W 寒霜刃生效時，覆蓋自身慢性毒傷害；其他獨立真傷不受影響。同組只計最後取得／學習的一個。';
 
-      const itemBits = C_items.filter(Boolean).map(it => it.name+' 金'+(it.price||0)+(it.base?(' 基底'+it.base):'')+' 攻+'+(it.dmg||0)+(it.ias?(' 攻速+'+it.ias+'%'):'')+(it.critChance?(' 一擊斬'):'')+(it.blockAmt?(' 格擋'):'')).join('；') || '無裝備';
-      const critBits = crits.map(effect => effect.name+' '+probabilityText(effect.rawChance)+'×'+effect.mult).join('；') || '無一擊斬';
-      const bashBits = bashes.map(effect => effect.name+' '+probabilityText(effect.rawChance)+' +'+effect.dmg).join('；') || '無狂怒擊';
+      const itemBits = groupFormulaSources(C_items.filter(Boolean), item => item.id||item.name).map(group => {
+        const item = group.source;
+        return formulaSourceName(group)+(group.count>1?' 每件':'')+' 金'+(item.price||0)+(item.base?(' 基底'+item.base):'')+' 攻+'+(item.dmg||0)+(item.ias?(' 攻速+'+item.ias+'%'):'')+(item.critChance?(' 一擊斬'):'')+(item.blockAmt?(' 格擋'):'');
+      }).join('；') || '無裝備';
+      const critBits = groupFormulaSources(crits, critFormulaKey).map(group => formulaSourceName(group)+' '+probabilityText(group.source.rawChance)+'×'+group.source.mult).join('；') || '無一擊斬';
+      const bashBits = groupFormulaSources(bashes, source => JSON.stringify([source.name, source.rawChance, source.chance, source.dmg])).map(group => formulaSourceName(group)+' '+probabilityText(group.source.rawChance)+' +'+group.source.dmg).join('；') || '無狂怒擊';
       const skillBits = (C_bon.notes||[]).map(n => n.src+' → '+n.stat+' +'+n.v).join('；') || '無額外技能加成';
       if ($('res-total-tip')) $('res-total-tip').textContent =
         '最終 DPS = 物理 + 魔法 + 慢性毒每秒真傷\n= ('+physAfter.toFixed(1)+' 物理 + '+magicAfter.toFixed(1)+' 法球) ÷ '+C_ast.cd.toFixed(2)+'s + 毒 '+dpsPoison.toFixed(1)+'\n裝備：'+itemBits+'\n技能：'+skillBits;
       if ($('res-phys-tip')) $('res-phys-tip').textContent =
         '物理 DPS = 單下實傷 ÷ 間隔\n單下 = 均攻 '+C_ast.avg.toFixed(1)+' × 暴擊 '+cex.mult.toFixed(3)+' + 一擊斬固定附加 '+cex.bonusDmg.toFixed(2)+'（不乘倍率，護甲減傷前） + 狂怒 '+bashE.toFixed(1)+' + 真實 '+trueE.toFixed(1)+' + 普攻附加 '+onHitE.toFixed(1)+' + 獨立物理 '+physicalHitPack.e.toFixed(1)+'（不乘暴擊，獨立格擋）\n格擋後 '+blockedHit.dmg.toFixed(1)+(blockedHit.notes.length?('（'+blockedHit.notes.join('；')+'）'):'')+'\n再 × 命中 '+(hit*100).toFixed(1)+'% × (1-護甲減傷 '+(physRed*100).toFixed(1)+'%)\n一擊斬：'+critBits+'\n狂怒擊：'+bashBits;
       if ($('res-magic-tip')) $('res-magic-tip').textContent =
-        (orb||cleaves.length ? ((orb?(orb.name+' '+probabilityText(orb.rawChance)+'×'+orbDmg+'（暴擊抑制）\n'):'無法球\n')+'粉碎波：'+(cleaves.map(effect=>effect.name+' '+probabilityText(effect.rawChance)+'×'+effect.dmg).join('；')||'無')+'\n單下魔法實傷 '+magicAfter.toFixed(1)+'（已×魔抗×命中，不相沖）') : '無法球／粉碎波。此欄不是裝備攻擊力。');
+        (orb||cleaves.length ? ((orb?(orb.name+' '+probabilityText(orb.rawChance)+'×'+orbDmg+'（暴擊抑制）\n'):'無法球\n')+'粉碎波：'+(groupFormulaSources(cleaves, source => JSON.stringify([source.name, source.rawChance, source.chance, source.dmg])).map(group=>formulaSourceName(group)+' '+probabilityText(group.source.rawChance)+'×'+group.source.dmg).join('；')||'無')+'\n單下魔法實傷 '+magicAfter.toFixed(1)+'（已×魔抗×命中，不相沖）') : '無法球／粉碎波。此欄不是裝備攻擊力。');
       if ($('res-true-tip')) $('res-true-tip').textContent =
         '真傷欄 = 慢性毒 '+poisonPack.dps.toFixed(1)+poisonNote+' + 獨立每秒 '+(dots.truePerSec).toFixed(1)+' + 每擊真傷×命中×APS '+dots.trueHitDps.toFixed(1)+' = '+dpsPoison.toFixed(1)+'\n慢性毒同組只計最後一個'+(poisonPack.src?('：'+poisonPack.src.name):'（無）')+(poisonNote?'\n被覆蓋的毒來源：'+poisonPack.list.map(source=>source.name).join('／'):'')+'。平手疾病／最上毒氣係獨立每秒真傷，可同慢性毒疊。稻姬蠍毒按命中、不吃護甲。唔計入魔法欄。';
       if ($('res-ls-tip')) $('res-ls-tip').textContent =
-        'HPS = 物理單下實傷 '+physAfter.toFixed(1)+' × 吸血 '+(ls*100).toFixed(0)+'% × APS '+C_ast.aps.toFixed(2)+'\n護甲減傷 '+(physRed*100).toFixed(1)+'% 已計入\n來源：'+(C_items.filter(Boolean).filter(i=>i.lifesteal).map(i=>i.name+' '+(i.lifesteal*100)+'%').join('；')||'無');
+        'HPS = 物理單下實傷 '+physAfter.toFixed(1)+' × 吸血 '+(ls*100).toFixed(0)+'% × APS '+C_ast.aps.toFixed(2)+'\n護甲減傷 '+(physRed*100).toFixed(1)+'% 已計入\n來源：'+(groupFormulaSources(C_items.filter(item=>item && item.lifesteal), item=>item.id||item.name).map(group=>formulaSourceName(group)+' '+(group.source.lifesteal*100)+'%（取最高，不累加）').join('；')||'無');
 
       ['dps-pipeline','res-phys-tip','res-magic-tip'].forEach(id => {
         const element = $(id);
@@ -1848,6 +1934,179 @@
 
     function onHeroChange(){ updateAll(); }
 
+    const heroRankingUi = {
+      open:false, level:1, ratio:2, heroId:null, result:null,
+      cache:new Map(), job:null, returnFocus:null, bodyOverflow:'', background:[]
+    };
+    function cancelHeroRankingJob(){
+      if (heroRankingUi.job) clearTimeout(heroRankingUi.job.timer);
+      heroRankingUi.job = null;
+    }
+    function openHeroRanking(){
+      if (heroRankingUi.open) return;
+      const modal = $('hero-ranking-modal');
+      heroRankingUi.returnFocus = document.activeElement;
+      heroRankingUi.bodyOverflow = document.body.style.overflow;
+      heroRankingUi.background = Array.from(document.body.children).filter(element => element!==modal).map(element => ({element, inert:element.inert}));
+      heroRankingUi.background.forEach(({element}) => { element.inert = true; });
+      document.body.style.overflow = 'hidden';
+      heroRankingUi.open = true;
+      heroRankingUi.level = 1;
+      heroRankingUi.heroId = null;
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+      requestHeroRanking();
+      $('hero-ranking-close').focus();
+    }
+    function closeHeroRanking(){
+      if (!heroRankingUi.open) return;
+      cancelHeroRankingJob();
+      heroRankingUi.open = false;
+      $('hero-ranking-modal').classList.add('hidden');
+      $('hero-ranking-modal').setAttribute('aria-hidden', 'true');
+      $('hero-ranking-content').setAttribute('aria-busy', 'false');
+      heroRankingUi.background.forEach(({element, inert}) => { element.inert = inert; });
+      heroRankingUi.background = [];
+      document.body.style.overflow = heroRankingUi.bodyOverflow;
+      if (heroRankingUi.returnFocus?.isConnected) heroRankingUi.returnFocus.focus({preventScroll:true});
+    }
+    function setHeroRankingLevel(level){
+      if (!heroRankingUi.open || ![1,35].includes(level) || heroRankingUi.level===level) return;
+      heroRankingUi.level = level;
+      requestHeroRanking();
+    }
+    function requestHeroRanking(){
+      if (!heroRankingUi.open) return;
+      cancelHeroRankingJob();
+      const level = heroRankingUi.level, ratio = agiIasRatio;
+      const key = level+':'+ratio;
+      heroRankingUi.ratio = ratio;
+      heroRankingUi.result = null;
+      $('hero-ranking-condition').textContent = level+' 級 · 每點敏捷攻速 +'+ratio+'% · '+Object.keys(HEROES).length+' 位英雄';
+      [1,35].forEach(value => {
+        const button = $('hero-ranking-level-'+value);
+        button.setAttribute('aria-pressed', String(value===level));
+        button.classList.toggle('focus-chip-on', value===level);
+      });
+      $('hero-ranking-back').classList.toggle('hidden', !heroRankingUi.heroId);
+      $('hero-ranking-retry').classList.add('hidden');
+      $('hero-ranking-summary').classList.add('hidden');
+      const content = $('hero-ranking-content');
+      content.innerHTML = '';
+      content.scrollTop = 0;
+      content.scrollLeft = 0;
+      const cached = heroRankingUi.cache.get(key);
+      if (cached) {
+        heroRankingUi.result = cached;
+        content.setAttribute('aria-busy', 'false');
+        renderHeroRanking();
+        return;
+      }
+      content.setAttribute('aria-busy', 'true');
+      const calculator = createHeroRankingCalculator(level, ratio);
+      const job = {timer:null};
+      heroRankingUi.job = job;
+      $('hero-ranking-status').textContent = '計算中：0 / '+calculator.total+' 組（0%）';
+      const run = () => {
+        if (!heroRankingUi.open || heroRankingUi.job!==job) return;
+        try {
+          const progress = calculator.step(8);
+          $('hero-ranking-status').textContent = '計算中：'+progress.completed+' / '+progress.total+' 組（'+Math.floor(progress.completed/progress.total*100)+'%）';
+          if (progress.done) {
+            heroRankingUi.cache.set(key, progress);
+            heroRankingUi.result = progress;
+            heroRankingUi.job = null;
+            content.setAttribute('aria-busy', 'false');
+            renderHeroRanking();
+          } else job.timer = setTimeout(run, 0);
+        } catch (error) {
+          heroRankingUi.job = null;
+          content.setAttribute('aria-busy', 'false');
+          $('hero-ranking-status').textContent = '計算失敗：'+error.message;
+          $('hero-ranking-retry').classList.remove('hidden');
+        }
+      };
+      job.timer = setTimeout(run, 0);
+    }
+    function heroRankingRecord(row){
+      return row.wins+' 勝 '+row.draws+' 平 '+row.losses+' 負';
+    }
+    function heroRankingNumber(value, digits=1){
+      return Number.isFinite(value) ? value.toFixed(digits) : '—';
+    }
+    function renderHeroRanking(){
+      const result = heroRankingUi.result;
+      if (!heroRankingUi.open || !result) return;
+      const content = $('hero-ranking-content');
+      const summary = $('hero-ranking-summary');
+      const row = result.rows.find(entry => entry.hero.id===heroRankingUi.heroId);
+      $('hero-ranking-status').textContent = '已完成 '+result.total.toLocaleString()+' 組 · '+result.rows.length+' 位英雄 · 每人 '+(result.rows.length-1)+' 場';
+      $('hero-ranking-back').classList.toggle('hidden', !row);
+      summary.classList.toggle('hidden', !row);
+      if (row) {
+        const stats = row.stats;
+        summary.innerHTML = '<h3 id="hero-ranking-detail-title" tabindex="-1" class="text-sm font-semibold text-amber-200">'+escHtml(row.hero.name)+' · 第 '+row.rank+' 名 · '+heroRankingRecord(row)+'</h3>'+
+          '<p class="mt-1 text-gray-300 leading-relaxed">'+escHtml(row.hero.faction)+' · 力量 '+stats.str+'／敏捷 '+stats.agi+'／智慧 '+stats.int+' · 生命 '+heroRankingNumber(stats.hp)+' · 護甲 '+heroRankingNumber(stats.armor,2)+' · 平均攻擊 '+heroRankingNumber(stats.avg)+' · 每秒攻擊 '+heroRankingNumber(stats.aps,2)+' · 回血 '+heroRankingNumber(stats.hpRegen,2)+'/秒 · 魔抗 '+heroRankingNumber(stats.mres*100,0)+'%</p>';
+        const opponents = new Map(row.matches.map(match => [match.opponentId, match]));
+        const body = result.rows.filter(entry => entry.hero.id!==row.hero.id).map(opponent => {
+          const match = opponents.get(opponent.hero.id);
+          const outcome = {win:'勝', loss:'負', draw:'平（同歸於盡）', stalemate:'平（雙方打不死）'}[match.outcome];
+          const color = match.outcome==='win' ? 'text-emerald-300' : match.outcome==='loss' ? 'text-red-300' : 'text-gray-300';
+          return '<tr><td>'+opponent.rank+'</td><th scope="row" class="hero-ranking-name">'+escHtml(opponent.hero.name)+'</th><td class="'+color+'">'+outcome+'</td><td>'+heroRankingNumber(match.time,2)+'</td><td>'+heroRankingNumber(match.hp)+'</td><td>'+heroRankingNumber(match.opponentHp)+'</td><td>'+heroRankingNumber(match.dps,2)+'</td><td>'+heroRankingNumber(match.opponentDps,2)+'</td></tr>';
+        }).join('');
+        content.innerHTML = '<table class="hero-ranking-table hero-ranking-matchups"><caption class="sr-only">'+escHtml(row.hero.name)+' 對戰明細，依對手排名排列</caption><thead><tr><th scope="col">對手名次</th><th scope="col">對手</th><th scope="col">勝負</th><th scope="col">結束秒數</th><th scope="col">自己剩血</th><th scope="col">對手剩血</th><th scope="col">自己 DPS</th><th scope="col">對手 DPS</th></tr></thead><tbody>'+body+'</tbody></table>';
+      } else {
+        const body = result.rows.map(entry => '<tr><td>'+entry.rank+'</td><th scope="row" class="hero-ranking-name"><button type="button" data-ranking-hero="'+escHtml(entry.hero.id)+'">'+escHtml(entry.hero.name)+'</button></th><td>'+escHtml(entry.hero.faction)+'</td><td class="font-mono-num">'+heroRankingRecord(entry)+'</td></tr>').join('');
+        content.innerHTML = '<table class="hero-ranking-table"><caption class="sr-only">'+result.level+' 級空裝英雄勝平負排名</caption><thead><tr><th scope="col">名次</th><th scope="col">英雄（點擊查看對戰）</th><th scope="col">陣營</th><th scope="col">戰績</th></tr></thead><tbody>'+body+'</tbody></table>';
+      }
+      content.scrollTop = 0;
+      content.scrollLeft = 0;
+    }
+    function showHeroRankingDetail(heroId){
+      if (!heroRankingUi.open || !heroRankingUi.result?.rows.some(row => row.hero.id===heroId)) return;
+      heroRankingUi.heroId = heroId;
+      renderHeroRanking();
+      $('hero-ranking-detail-title').focus();
+    }
+    function backToHeroRanking(){
+      if (!heroRankingUi.open) return;
+      const heroId = heroRankingUi.heroId;
+      heroRankingUi.heroId = null;
+      $('hero-ranking-back').classList.add('hidden');
+      renderHeroRanking();
+      const button = Array.from($('hero-ranking-content').querySelectorAll('[data-ranking-hero]')).find(element => element.dataset.rankingHero===heroId);
+      (button || $('hero-ranking-level-'+heroRankingUi.level)).focus({preventScroll:true});
+    }
+    function initHeroRanking(){
+      const modal = $('hero-ranking-modal');
+      $('hero-ranking-content').addEventListener('click', event => {
+        const button = event.target.closest('[data-ranking-hero]');
+        if (button) showHeroRankingDetail(button.dataset.rankingHero);
+      });
+      document.addEventListener('keydown', event => {
+        if (!heroRankingUi.open) return;
+        if (event.key==='Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          closeHeroRanking();
+        } else if (event.key==='Tab') {
+          const focusable = Array.from(modal.querySelectorAll('button:not(:disabled), [tabindex="0"]')).filter(element => element.getClientRects().length);
+          const first = focusable[0], last = focusable[focusable.length-1];
+          const active = document.activeElement;
+          if (event.shiftKey && (active===first || !focusable.includes(active))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (active===last || !focusable.includes(active))) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      }, true);
+      document.addEventListener('focusin', event => {
+        if (heroRankingUi.open && !modal.contains(event.target)) $('hero-ranking-close').focus();
+      });
+    }
+    document.addEventListener('DOMContentLoaded', initHeroRanking);
     document.addEventListener('DOMContentLoaded', () => {
       if (!loadSetup()) {
         state.attacker.heroId = defaultHero('織田軍', '本多忠勝');
